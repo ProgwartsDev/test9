@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>КиноРейтинг — что посмотреть сегодня</title>
+  <meta name="description" content="Подбери фильм на вечер по свободному времени и рейтингу. Двадцать учебных фильмов с плакатами, длительностью и рейтингом.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AC%3C/text%3E%3C/svg%3E">
+  <style>
+    /* ==========================================================
+       КиноРейтинг — текущая страница подбора
+       Карточки: один компактный блок, близость и сходство
+       ========================================================== */
+
+    *,
+    *::before,
+    *::after { box-sizing: border-box; }
+
+    :root {
+      --bg: #f3ede2;
+      --surface: #fffdf8;
+      --card: #ffffff;
+      --line: rgba(23, 24, 28, 0.10);
+      --line-strong: rgba(23, 24, 28, 0.18);
+      --text: #17181c;
+      --muted: #5b606b;
+      --muted-2: #666b76;
+      --accent: #c63c24;
+      --accent-2: #a82f1b;
+      --accent-soft: rgba(198, 60, 36, 0.09);
+      --on-accent: #fff7ee;
+      --radius: 18px;
+      --wrap: 1120px;
+      --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    html {
+      color-scheme: light;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.55;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(900px 520px at 50% -12%, rgba(198, 60, 36, 0.09), transparent 62%),
+        radial-gradient(900px 600px at 100% 30%, rgba(31, 111, 120, 0.05), transparent 65%),
+        radial-gradient(700px 500px at 0% 80%, rgba(198, 60, 36, 0.05), transparent 70%);
+    }
+
+    body.modal-open { overflow: hidden; }
+
+    img { max-width: 100%; display: block; }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    ::selection { background: rgba(198, 60, 36, 0.25); color: #17181c; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    [hidden] { display: none !important; }
+
+    .skip-link {
+      position: fixed;
+      left: 16px;
+      top: -60px;
+      z-index: 200;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--on-accent);
+      font-weight: 800;
+      text-decoration: none;
+      transition: top 0.2s ease;
+    }
+
+    .skip-link:focus { top: 12px; }
+
+    .wrap {
+      width: min(100% - 40px, var(--wrap));
+      margin-inline: auto;
+    }
+
+    /* ============ Шапка ============ */
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(243, 237, 226, 0.86);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(23, 24, 28, 0.08);
+    }
+
+    .header-inner {
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 8px 18px -10px rgba(198, 60, 36, 0.45);
+    }
+
+    .brand em {
+      font-style: normal;
+      color: var(--accent-2);
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      border: 0;
+      background: transparent;
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.2s ease, background 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .nav-btn:hover {
+      color: var(--text);
+      background: rgba(198, 60, 36, 0.07);
+    }
+
+    /* ============ Первый экран ============ */
+
+    .hero {
+      position: relative;
+      padding: 54px 0 10px;
+    }
+
+    .hero-copy {
+      max-width: 940px;
+      margin: 0 auto;
+      text-align: center;
+      animation: rise 0.6s ease both;
+    }
+
+    .hero h1 {
+      margin: 0 0 18px;
+      font-family: var(--font-display);
+      font-size: clamp(2.55rem, 6vw, 4.4rem);
+      line-height: 1.01;
+      letter-spacing: -0.045em;
+      font-weight: 800;
+    }
+
+    .hero h1 .accent {
+      display: block;
+      background: linear-gradient(100deg, #de6a45 5%, var(--accent) 52%, #8e2312 96%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      margin: 0 0 7px;
+      font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+      font-weight: 600;
+      color: #3f444e;
+      letter-spacing: -0.01em;
+    }
+
+    .hero-hint {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted-2);
+    }
+
+    /* ============ Панель подбора ============ */
+
+    .picker {
+      position: relative;
+      max-width: 1080px;
+      margin: 32px auto 0;
+      padding: 26px 28px 22px;
+      border: 1px solid rgba(23, 24, 28, 0.12);
+      border-radius: 26px;
+      background: linear-gradient(180deg, rgba(255, 253, 248, 0.98), rgba(250, 244, 234, 0.98));
+      box-shadow:
+        0 40px 80px -52px rgba(95, 64, 32, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      animation: rise 0.65s 0.07s ease both;
+    }
+
+    .picker-group + .picker-group {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .group-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .step {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid rgba(198, 60, 36, 0.32);
+      background: rgba(198, 60, 36, 0.10);
+      color: var(--accent-2);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .group-title {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.005em;
+    }
+
+    .group-hint {
+      margin-left: auto;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted-2);
+    }
+
+    /* --- Время --- */
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    .time-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      min-height: 74px;
+      padding: 14px 30px 13px 15px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(23, 24, 28, 0.022);
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .time-btn:hover {
+      border-color: rgba(198, 60, 36, 0.35);
+      background: rgba(198, 60, 36, 0.05);
+    }
+
+    .time-btn[aria-pressed="true"] {
+      border-color: rgba(198, 60, 36, 0.72);
+      background: linear-gradient(180deg, rgba(198, 60, 36, 0.11), rgba(198, 60, 36, 0.025));
+      box-shadow: inset 0 0 0 1px rgba(198, 60, 36, 0.16);
+    }
+
+    .time-btn[aria-pressed="true"] .time-main { color: var(--accent-2); }
+
+    .time-btn[aria-pressed="true"]::after {
+      content: "✓";
+      position: absolute;
+      top: 10px;
+      right: 11px;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--accent-2);
+    }
+
+    .time-main {
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .time-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted-2);
+      line-height: 1.3;
+    }
+
+    /* --- Рейтинг --- */
+
+    .rating-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .rating-btn {
+      min-width: 66px;
+      height: 38px;
+      padding: 0 19px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(23, 24, 28, 0.028);
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .rating-btn:hover {
+      color: var(--text);
+      border-color: rgba(198, 60, 36, 0.35);
+      background: rgba(198, 60, 36, 0.05);
+    }
+
+    .rating-btn[aria-pressed="true"] {
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--on-accent);
+      box-shadow: 0 10px 22px -12px rgba(198, 60, 36, 0.45);
+    }
+
+    /* --- Итог и действия --- */
+
+    .picker-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+      padding-top: 17px;
+      border-top: 1px solid var(--line);
+    }
+
+    .count {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .count strong {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .picker-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 41px;
+      padding: 0 18px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--on-accent);
+      box-shadow: 0 12px 26px -13px rgba(198, 60, 36, 0.45);
+    }
+
+    .btn-gold:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 16px 30px -13px rgba(198, 60, 36, 0.55);
+    }
+
+    .btn-ghost {
+      background: rgba(23, 24, 28, 0.025);
+      border-color: var(--line-strong);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover {
+      border-color: rgba(198, 60, 36, 0.45);
+      background: rgba(198, 60, 36, 0.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-quiet {
+      height: 41px;
+      padding: 0 8px;
+      border: 0;
+      background: none;
+      color: var(--muted-2);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .btn-quiet:hover { color: var(--text); }
+
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ============ Результаты ============ */
+
+    .results {
+      padding: 34px 0 24px;
+      scroll-margin-top: 88px;
+    }
+
+    .results-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .results-head h2 {
+      margin: 0 0 3px;
+      font-family: var(--font-display);
+      font-size: clamp(1.4rem, 2.5vw, 1.85rem);
+      letter-spacing: -0.035em;
+      line-height: 1.15;
+    }
+
+    .results-head p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted-2);
+    }
+
+    .filter-badge {
+      padding: 7px 13px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(23, 24, 28, 0.022);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    /* ============ Карточка фильма ============ */
+
+    .movie {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--card);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      animation: cardIn 0.4s ease both;
+      animation-delay: var(--d, 0ms);
+    }
+
+    .movie:hover {
+      transform: translateY(-5px);
+      border-color: rgba(198, 60, 36, 0.32);
+      box-shadow: 0 26px 46px -26px rgba(95, 64, 32, 0.35);
+    }
+
+    .movie-cover {
+      position: relative;
+      aspect-ratio: 2 / 3;
+      overflow: hidden;
+      background: #e7ded0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .movie-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .movie:hover .movie-cover img { transform: scale(1.035); }
+
+    .movie-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      padding: 16px 16px 18px;
+    }
+
+    .movie-title {
+      margin: 0;
+      min-height: 2.5em;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .movie-duration {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .movie-duration .icon,
+    .modal-duration .icon {
+      color: var(--muted-2);
+      flex-shrink: 0;
+    }
+
+    .movie-rating { margin-top: 15px; margin-bottom: 16px; }
+
+    .rating-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .rating-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--muted-2);
+    }
+
+    .rating-value {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .rating-value small {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted-2);
+    }
+
+    .rating-scale {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(23, 24, 28, 0.12);
+      overflow: hidden;
+    }
+
+    .rating-fill {
+      display: block;
+      height: 100%;
+      width: var(--value);
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    }
+
+    .movie-action {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      height: 41px;
+      margin-top: auto;
+      border: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--on-accent);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .movie-action:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px -14px rgba(198, 60, 36, 0.45);
+    }
+
+    .movie-action .icon { flex-shrink: 0; }
+
+    /* --- Пустое состояние --- */
+
+    .empty {
+      padding: 46px 24px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 22px;
+      background: rgba(23, 24, 28, 0.018);
+      text-align: center;
+    }
+
+    .empty-icon {
+      display: block;
+      font-size: 34px;
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+
+    .empty h3 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+    }
+
+    .empty p {
+      max-width: 430px;
+      margin: 0 auto 18px;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ============ О рейтинге ============ */
+
+    .how { padding: 14px 0 46px; }
+
+    .how-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+      padding: 24px 28px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: linear-gradient(115deg, rgba(198, 60, 36, 0.07), rgba(255, 253, 248, 0.82) 48%);
+      scroll-margin-top: 88px;
+    }
+
+    .how-card h2 {
+      margin: 0 0 4px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .how-card p {
+      max-width: 560px;
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .how-facts {
+      display: flex;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    .how-fact {
+      min-width: 92px;
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(23, 24, 28, 0.035);
+      text-align: center;
+    }
+
+    .how-fact b {
+      display: block;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .how-fact span {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted-2);
+    }
+
+    /* ============ Подвал ============ */
+
+    .site-footer {
+      padding: 22px 0 26px;
+      border-top: 1px solid var(--line);
+      background: rgba(255, 253, 248, 0.68);
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted-2);
+    }
+
+    .footer-inner a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .footer-inner a:hover { color: var(--accent); }
+
+    .credits {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 11.5px;
+      color: var(--muted-2);
+    }
+
+    .credits summary {
+      width: fit-content;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--muted-2);
+    }
+
+    .credits summary:hover { color: var(--muted); }
+
+    .credits p {
+      max-width: 780px;
+      margin: 10px 0 0;
+      line-height: 1.65;
+    }
+
+    .credits a {
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .credits a:hover { color: var(--accent); }
+
+    /* ============ Модальное окно ============ */
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .modal.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(24, 20, 15, 0.55);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal-dialog {
+      position: relative;
+      width: min(860px, 100%);
+      max-height: calc(100dvh - 40px);
+      overflow: auto;
+      border: 1px solid var(--line-strong);
+      border-radius: 24px;
+      background: var(--surface);
+      box-shadow: 0 50px 100px -40px rgba(60, 40, 18, 0.45);
+      transform: translateY(16px) scale(0.985);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal.is-open .modal-dialog { transform: none; }
+
+    .modal-close {
+      position: absolute;
+      top: 13px;
+      right: 13px;
+      z-index: 4;
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line-strong);
+      border-radius: 50%;
+      background: rgba(255, 253, 248, 0.92);
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .modal-close:hover {
+      background: var(--accent);
+      color: var(--on-accent);
+      border-color: transparent;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+    }
+
+    .modal-cover {
+      position: relative;
+      min-height: 440px;
+      overflow: hidden;
+      background: #e7ded0;
+    }
+
+    .modal-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: absolute;
+      inset: 0;
+    }
+
+    .modal-cover::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 70px rgba(40, 25, 10, 0.18);
+      pointer-events: none;
+    }
+
+    .modal-info { padding: 34px 34px 30px; }
+
+    .modal-eyebrow {
+      margin: 0 0 9px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .modal-info h2 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 3vw, 2.1rem);
+      line-height: 1.14;
+      letter-spacing: -0.03em;
+    }
+
+    .modal-duration {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .modal-rating {
+      margin-top: 20px;
+      max-width: 360px;
+    }
+
+    .modal-rating .rating-value { font-size: 21px; }
+    .modal-rating .rating-scale { height: 9px; }
+
+    .modal-note {
+      margin: 20px 0 0;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--muted-2);
+      max-width: 380px;
+    }
+
+    .modal-fit {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 18px 0 0;
+      padding: 8px 12px;
+      border: 1px solid rgba(31, 122, 77, 0.28);
+      border-radius: 10px;
+      background: rgba(31, 122, 77, 0.08);
+      color: #1f6b45;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .modal-fit span {
+      color: #1f7a4d;
+      font-weight: 900;
+    }
+
+    /* ============ Анимации ============ */
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* ============ Адаптивность ============ */
+
+    @media (max-width: 980px) {
+      .modal-grid { grid-template-columns: 250px 1fr; }
+      .modal-info { padding: 28px 26px 26px; }
+    }
+
+    @media (max-width: 1040px) {
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 900px) {
+      .time-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero { padding-top: 42px; }
+      .hero h1 { font-size: clamp(2.3rem, 7.4vw, 3.4rem); }
+      .picker { padding: 22px 20px 18px; }
+      .group-hint { display: none; }
+      .how-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 18px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .wrap { width: calc(100% - 32px); }
+
+      .header-inner { height: 62px; }
+      .brand { font-size: 16.5px; }
+      .brand-icon { width: 31px; height: 31px; font-size: 15px; }
+      .header-nav .nav-btn[href] { display: none; }
+      .nav-btn { font-size: 12.5px; padding: 7px 9px; }
+
+      .hero { padding-top: 32px; }
+      .hero h1 { margin-bottom: 14px; }
+      .hero-hint { font-size: 12.5px; }
+
+      .picker {
+        margin-top: 22px;
+        padding: 18px 15px 15px;
+        border-radius: 22px;
+      }
+
+      .group-title { font-size: 13.5px; }
+      .time-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .time-btn { min-height: 68px; padding: 12px 28px 11px 13px; }
+      .time-btn:last-child { grid-column: 1 / -1; }
+      .time-main { font-size: 14.5px; }
+      .time-sub { font-size: 10.5px; }
+
+      .rating-row { gap: 7px; }
+      .rating-btn { min-width: 0; flex: 1 1 auto; height: 38px; padding: 0 15px; }
+
+      .picker-foot {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      .picker-actions { justify-content: space-between; }
+      .picker-actions .btn-ghost { flex: 1; }
+      .count strong { font-size: 20px; }
+
+      .results { padding-top: 26px; }
+      .results-head h2 { font-size: 1.35rem; }
+
+      .grid { grid-template-columns: 1fr; gap: 18px; }
+
+      .movie-cover { aspect-ratio: 4 / 5; }
+      .movie-cover img { object-position: center 38%; }
+
+      .how { padding-bottom: 32px; }
+      .how-card { padding: 20px; }
+      .how-facts { width: 100%; }
+      .how-fact { flex: 1; min-width: 0; }
+
+      .footer-inner { flex-direction: column; align-items: flex-start; gap: 8px; }
+
+      .modal { padding: 12px; }
+      .modal-dialog { max-height: calc(100dvh - 24px); border-radius: 20px; }
+      .modal-grid { grid-template-columns: 1fr; }
+      .modal-cover { min-height: 0; height: 200px; }
+      .modal-cover img { position: absolute; }
+      .modal-info { padding: 22px 20px 24px; }
+      .modal-fit { font-size: 11.5px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#results">Перейти к фильмам</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="КиноРейтинг — на главную">
+        <span class="brand-icon" aria-hidden="true">🎬</span>
+        <span>Кино<em>Рейтинг</em></span>
+      </a>
+      <nav class="header-nav" aria-label="Быстрые действия">
+        <button class="nav-btn" type="button" id="show-all">Все фильмы</button>
+        <a class="nav-btn" href="#how">О рейтинге</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-copy">
+          <h1>Что посмотреть<br><span class="accent">сегодня?</span></h1>
+          <p class="subtitle">Подбери фильм по свободному времени</p>
+          <p class="hero-hint">20 учебных фильмов. Два вопроса — и список готов.</p>
+        </div>
+
+        <div class="picker" aria-label="Подбор фильма на вечер">
+          <div class="picker-group">
+            <div class="group-head">
+              <span class="step" aria-hidden="true">1</span>
+              <h2 class="group-title" id="time-label">Сколько у вас времени?</h2>
+              <span class="group-hint">выберите промежуток</span>
+            </div>
+            <div class="time-grid" id="time-options" role="group" aria-labelledby="time-label"></div>
+          </div>
+
+          <div class="picker-group">
+            <div class="group-head">
+              <span class="step" aria-hidden="true">2</span>
+              <h2 class="group-title" id="rating-label">Какой рейтинг достаточно?</h2>
+              <span class="group-hint">по 10-балльной шкале</span>
+            </div>
+            <div class="rating-row" id="rating-options" role="group" aria-labelledby="rating-label"></div>
+          </div>
+
+          <div class="picker-foot">
+            <p class="count" aria-live="polite">
+              Найдено <strong id="count">20</strong> <span id="count-label">фильмов</span>
+            </p>
+            <div class="picker-actions">
+              <button class="btn btn-ghost" type="button" id="surprise">🎲 Удиви меня</button>
+              <button class="btn-quiet" type="button" id="reset">Сбросить</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="results" id="results" aria-labelledby="results-title">
+      <div class="wrap">
+        <div class="results-head">
+          <div>
+            <h2 id="results-title">Подборка на вечер</h2>
+            <p>Учебные фильмы · сначала лучшие по рейтингу</p>
+          </div>
+          <span class="filter-badge" id="filter-badge">Все фильмы</span>
+        </div>
+
+        <div class="grid" id="grid"></div>
+
+        <div class="empty" id="empty" hidden>
+          <span class="empty-icon" aria-hidden="true">🎬</span>
+          <h3>Под такие параметры фильмов нет</h3>
+          <p>Попробуйте добавить времени или снизить минимальный рейтинг — и мы снова поищем.</p>
+          <button class="btn btn-gold" type="button" id="empty-all">Показать все фильмы</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="how" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="how-card">
+          <div>
+            <h2 id="how-title">Рейтинг без магии</h2>
+            <p>Собираем балл из оценок редакции, зрителей и критиков. Без рекламных мест и накруток — только кино, которое стоит вечера.</p>
+          </div>
+          <div class="how-facts">
+            <div class="how-fact"><b>50%</b><span>редакция</span></div>
+            <div class="how-fact"><b>30%</b><span>зрители</span></div>
+            <div class="how-fact"><b>20%</b><span>критики</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>© <span id="year">2026</span> КиноРейтинг. Все оценки — субъективное мнение редакции.</span>
+      <a href="#top">Наверх ↑</a>
+    </div>
+    <div class="wrap credits">
+      <details>
+        <summary>Обложки и лицензии</summary>
+        <p>
+          Все 20 обложек — учебные плакаты, нарисованные для проекта «КиноРейтинг»: SVG встроен прямо в страницу,
+          поэтому подборка открывается без интернета. Названия, длительность и оценки вымышлены и используются
+          только как учебные данные. Исходные плакаты лежат в папке <code>img/posters</code>.
+        </p>
+      </details>
+    </div>
+  </footer>
+
+  <!-- ============ Карточка фильма ============ -->
+  <div class="modal" id="modal" aria-hidden="true" inert>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="modal-close" type="button" data-close aria-label="Закрыть окно">✕</button>
+      <div class="modal-grid">
+        <div class="modal-cover">
+          <img id="modal-cover" alt="">
+        </div>
+        <div class="modal-info">
+          <p class="modal-eyebrow" id="modal-eyebrow">Учебный фильм</p>
+          <h2 id="modal-title"></h2>
+          <p class="modal-duration" id="modal-duration"></p>
+          <div class="movie-rating modal-rating" id="modal-rating"></div>
+          <p class="modal-note">Учебная карточка проекта «КиноРейтинг». Рейтинг — средняя оценка редакции и зрителей.</p>
+          <p class="modal-fit" id="modal-fit"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================
+       Данные учебных фильмов
+       ========================================================== */
+
+    const MOVIES = [
+      {
+        id: 1,
+        title: "Лунный экспресс",
+        minutes: 90,
+        rating: 8.4,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLQvdC+0YfQvdC+0Lkg0L/QvtC10LfQtCwg0LvRg9C90LAg0Lgg0YDQtdC70YzRgdGLIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMEUxQTMwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzI3NDc2QiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZ2xvdyIgY3g9IjUwJSIgY3k9IjI4JSIgcj0iNzIlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRjJDMTRFIiBzdG9wLW9wYWNpdHk9Ii4zMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGMkMxNEUiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ic2hhZGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMjc0NzZCIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMzQiIHN0b3AtY29sb3I9IiMyNzQ3NkIiIHN0b3Atb3BhY2l0eT0iLjc4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzI3NDc2QiIgc3RvcC1vcGFjaXR5PSIuOTYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InRvcHNoYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzBFMUEzMCIgc3RvcC1vcGFjaXR5PSIuNzIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMEUxQTMwIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2dsb3cpIi8+CiAgCiAgICAgIDxjaXJjbGUgY3g9IjM5NiIgY3k9IjE1NiIgcj0iNjIiIGZpbGw9IiNGMkMxNEUiIG9wYWNpdHk9Ii45MiIvPgogICAgICA8Y2lyY2xlIGN4PSIzNzQiIGN5PSIxMzgiIHI9IjE3IiBmaWxsPSIjMjc0NzZCIiBvcGFjaXR5PSIuMjIiLz4KICAgICAgPGNpcmNsZSBjeD0iNjAiIGN5PSI5NiIgcj0iMi4yIiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSIxMTAiIGN5PSIxNTAiIHI9IjEuNiIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iMTcwIiBjeT0iOTIiIHI9IjEuOCIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iMjI4IiBjeT0iMTMyIiByPSIxLjQiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9IjM0IiBjeT0iMjE0IiByPSIxLjYiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9IjMxOCIgY3k9IjEwNCIgcj0iMS44IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSIzNjYiIGN5PSI3OCIgcj0iMS40IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSI0NTIiIGN5PSIxMjQiIHI9IjIuMCIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iNDkyIiBjeT0iMTkwIiByPSIxLjUiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9Ijg2IiBjeT0iMzAwIiByPSIxLjMiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9IjQzMiIgY3k9IjI1MCIgcj0iMS42IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSI1MDAiIGN5PSIzMjAiIHI9IjEuMCIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+CiAgICAgIDxnIG9wYWNpdHk9Ii41NSIgc3Ryb2tlPSIjRjdGMUU0IiBzdHJva2Utd2lkdGg9IjIiPgogICAgICAgIDxwYXRoIGQ9Ik0xMDQgNTUyIEwyNDYgNDI0Ii8+PHBhdGggZD0iTTQzOCA1NTIgTDI5NiA0MjQiLz4KICAgICAgICA8cGF0aCBkPSJNMTI2IDU0MCBMNDEwIDU0MCIgc3Ryb2tlLWRhc2hhcnJheT0iMTQgMTIiLz4KICAgICAgPC9nPgogICAgICA8ZyBmaWxsPSIjMDgxMDIwIj4KICAgICAgICA8cmVjdCB4PSIxNTIiIHk9IjMwMCIgd2lkdGg9IjIzOCIgaGVpZ2h0PSI5NCIgcng9IjE2Ii8+CiAgICAgICAgPGNpcmNsZSBjeD0iMTk2IiBjeT0iNDAyIiByPSIxNiIvPjxjaXJjbGUgY3g9IjM0NiIgY3k9IjQwMiIgcj0iMTYiLz4KICAgICAgPC9nPgogICAgICA8ZyBmaWxsPSIjRjJDMTRFIj4KICAgICAgICA8cmVjdCB4PSIxNzIiIHk9IjMyMCIgd2lkdGg9IjM0IiBoZWlnaHQ9IjI4IiByeD0iNSIvPgogICAgICAgIDxyZWN0IHg9IjIxNiIgeT0iMzIwIiB3aWR0aD0iMzQiIGhlaWdodD0iMjgiIHJ4PSI1Ii8+CiAgICAgICAgPHJlY3QgeD0iMjYwIiB5PSIzMjAiIHdpZHRoPSIzNCIgaGVpZ2h0PSIyOCIgcng9IjUiLz4KICAgICAgICA8cmVjdCB4PSIzMDQiIHk9IjMyMCIgd2lkdGg9IjM0IiBoZWlnaHQ9IjI4IiByeD0iNSIvPgogICAgICAgIDxjaXJjbGUgY3g9IjM3NyIgY3k9IjM0OCIgcj0iNyIvPgogICAgICA8L2c+CiAgICAgIDxnIGZpbGw9IiNGN0YxRTQiIG9wYWNpdHk9Ii4xNiI+CiAgICAgICAgPGNpcmNsZSBjeD0iMTc2IiBjeT0iMjc2IiByPSIxOCIvPjxjaXJjbGUgY3g9IjIxMCIgY3k9IjI1OCIgcj0iMjQiLz48Y2lyY2xlIGN4PSIyNTIiIGN5PSIyMzgiIHI9IjMwIi8+CiAgICAgIDwvZz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjEzMCIgZmlsbD0idXJsKCN0b3BzaGFkZSkiLz4KICA8cmVjdCB5PSI1NDgiIHdpZHRoPSI1NDAiIGhlaWdodD0iMjYyIiBmaWxsPSJ1cmwoI3NoYWRlKSIvPgogIDxwYXR0ZXJuIGlkPSJkb3RzIiB3aWR0aD0iNyIgaGVpZ2h0PSI3IiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48Y2lyY2xlIGN4PSIxIiBjeT0iMSIgcj0iLjciIGZpbGw9IiMwMDAwMDAiLz48L3BhdHRlcm4+PHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjZG90cykiIG9wYWNpdHk9Ii4wMzUiLz4KICA8dGV4dCB4PSI0NCIgeT0iNjIiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIzLjQiIGZpbGw9IiNGN0YxRTQiIG9wYWNpdHk9Ii43OCI+0JrQmNCd0J7QoNCV0JnQotCY0J3QkzwvdGV4dD4KICA8cmVjdCB4PSI0NCIgeT0iNzYiIHdpZHRoPSI1OCIgaGVpZ2h0PSIzIiBmaWxsPSIjRjJDMTRFIi8+CiAgPHRleHQgeD0iNDQiIHk9IjU3OC41IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIyLjIiIGZpbGw9IiNGN0YxRTQiIG9wYWNpdHk9Ii43Ij7Qo9Cn0JXQkdCd0KvQmSDQpNCY0JvQrNCcIMK3IDIwMjY8L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9IjY1Mi41IiBmb250LWZhbWlseT0iR2VvcmdpYSwgJ1RpbWVzIE5ldyBSb21hbicsIHNlcmlmIiBmb250LXNpemU9IjU4IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjRjdGMUU0IiBsZXR0ZXItc3BhY2luZz0iLTEuMiI+PHRzcGFuIHg9IjQ0IiBkeT0iMC4wIj7Qm9GD0L3QvdGL0Lk8L3RzcGFuPjx0c3BhbiB4PSI0NCIgZHk9IjYxLjUiPtGN0LrRgdC/0YDQtdGB0YE8L3RzcGFuPjwvdGV4dD4KICA8dGV4dCB4PSI0NCIgeT0iNzc2IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMS44IiBmaWxsPSIjRjJDMTRFIj45MCDQnNCY0J0gwrcgOCw0IC8gMTA8L3RleHQ+Cjwvc3ZnPg==",
+        coverAlt: "Обложка учебного фильма «Лунный экспресс» — ночной поезд, луна и рельсы"
+      },
+      {
+        id: 2,
+        title: "Тайна маяка",
+        minutes: 91,
+        rating: 7.9,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLQvNCw0Y/QuiDQuCDQu9GD0Ycg0YHQstC10YLQsCDQvdCw0LQg0LzQvtGA0LXQvCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzBGMkUzNCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyQTZGNkIiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9Imdsb3ciIGN4PSI1MCUiIGN5PSIyOCUiIHI9IjcyJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0ZGRDI3RCIgc3RvcC1vcGFjaXR5PSIuMzAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRkZEMjdEIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNoYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzJBNkY2QiIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjM0IiBzdG9wLWNvbG9yPSIjMkE2RjZCIiBzdG9wLW9wYWNpdHk9Ii43OCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyQTZGNkIiIHN0b3Atb3BhY2l0eT0iLjk2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ0b3BzaGFkZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwRjJFMzQiIHN0b3Atb3BhY2l0eT0iLjcyIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBGMkUzNCIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNiZykiLz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNnbG93KSIvPgogIAogICAgICA8ZyBmaWxsPSIjRkZEMjdEIiBvcGFjaXR5PSIuMTMiPgogICAgICAgIDxwb2x5Z29uIHBvaW50cz0iMjcwLDIzMiAzMCwxNDggMzAsMzE2Ii8+CiAgICAgICAgPHBvbHlnb24gcG9pbnRzPSIyNzAsMjMyIDUxMCwxNDggNTEwLDMxNiIvPgogICAgICA8L2c+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iMjUwLDI1MCAyOTAsMjUwIDMyMiw1NDYgMjE4LDU0NiIgZmlsbD0iI0Y2RjFFNCIvPgogICAgICA8cG9seWdvbiBwb2ludHM9IjI0NC44Mjc1ODYyMDY4OTY1NCwzMDAgMjk1LjE3MjQxMzc5MzEwMzQzLDMwMCAyOTcuODYyMDY4OTY1NTE3MjcsMzI2IDI0Mi4xMzc5MzEwMzQ0ODI3NiwzMjYiIGZpbGw9IiMwNzFCMUUiLz48cG9seWdvbiBwb2ludHM9IjIzNi4zNDQ4Mjc1ODYyMDY5LDM4MiAzMDMuNjU1MTcyNDEzNzkzMSwzODIgMzA2LjM0NDgyNzU4NjIwNjksNDA4IDIzMy42NTUxNzI0MTM3OTMxLDQwOCIgZmlsbD0iIzA3MUIxRSIvPjxwb2x5Z29uIHBvaW50cz0iMjI3Ljg2MjA2ODk2NTUxNzI0LDQ2NCAzMTIuMTM3OTMxMDM0NDgyOCw0NjQgMzE0LjgyNzU4NjIwNjg5NjU3LDQ5MCAyMjUuMTcyNDEzNzkzMTAzNDMsNDkwIiBmaWxsPSIjMDcxQjFFIi8+CiAgICAgIDxyZWN0IHg9IjI0MiIgeT0iMjEyIiB3aWR0aD0iNTYiIGhlaWdodD0iNDAiIHJ4PSI4IiBmaWxsPSIjMDcxQjFFIi8+CiAgICAgIDxjaXJjbGUgY3g9IjI3MCIgY3k9IjIzMiIgcj0iMTMiIGZpbGw9IiNGRkQyN0QiLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSIyMzgsMjEyIDI3MCwxODYgMzAyLDIxMiIgZmlsbD0iIzA3MUIxRSIvPgogICAgICA8ZyBzdHJva2U9IiNGNkYxRTQiIHN0cm9rZS13aWR0aD0iNSIgb3BhY2l0eT0iLjU1Ij48cGF0aCBkPSJNNDAgNTQ4IEg1MDAiLz48L2c+CiAgICAgIDxnIHN0cm9rZT0iI0ZGRDI3RCIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuNCI+CiAgICAgICAgPHBhdGggZD0iTTQ4IDU3MiBxMjQgLTggNDggMCB0NDggMCB0NDggMCB0NDggMCB0NDggMCB0NDggMCB0NDggMCB0NDggMCIvPgogICAgICAgIDxwYXRoIGQ9Ik00OCA1OTYgcTI0IC04IDQ4IDAgdDQ4IDAgdDQ4IDAgdDQ4IDAgdDQ4IDAgdDQ4IDAgdDQ4IDAgdDQ4IDAiLz4KICAgICAgPC9nPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iMTMwIiBmaWxsPSJ1cmwoI3RvcHNoYWRlKSIvPgogIDxyZWN0IHk9IjU0OCIgd2lkdGg9IjU0MCIgaGVpZ2h0PSIyNjIiIGZpbGw9InVybCgjc2hhZGUpIi8+CiAgPHBhdHRlcm4gaWQ9ImRvdHMiIHdpZHRoPSI3IiBoZWlnaHQ9IjciIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiPjxjaXJjbGUgY3g9IjEiIGN5PSIxIiByPSIuNyIgZmlsbD0iIzAwMDAwMCIvPjwvcGF0dGVybj48cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNkb3RzKSIgb3BhY2l0eT0iLjAzNSIvPgogIDx0ZXh0IHg9IjQ0IiB5PSI2MiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjMuNCIgZmlsbD0iI0Y2RjFFNCIgb3BhY2l0eT0iLjc4Ij7QmtCY0J3QntCg0JXQmdCi0JjQndCTPC90ZXh0PgogIDxyZWN0IHg9IjQ0IiB5PSI3NiIgd2lkdGg9IjU4IiBoZWlnaHQ9IjMiIGZpbGw9IiNGRkQyN0QiLz4KICA8dGV4dCB4PSI0NCIgeT0iNjQwLjAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEuNSIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjIuMiIgZmlsbD0iI0Y2RjFFNCIgb3BhY2l0eT0iLjciPtCj0KfQldCR0J3Qq9CZINCk0JjQm9Cs0JwgwrcgMjAyNjwvdGV4dD4KICA8dGV4dCB4PSI0NCIgeT0iNzE0LjAiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iNTgiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNGNkYxRTQiIGxldHRlci1zcGFjaW5nPSItMS4yIj48dHNwYW4geD0iNDQiIGR5PSIwLjAiPtCi0LDQudC90LAg0LzQsNGP0LrQsDwvdHNwYW4+PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI3NzYiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIxLjgiIGZpbGw9IiNGRkQyN0QiPjkxINCc0JjQnSDCtyA3LDkgLyAxMDwvdGV4dD4KPC9zdmc+",
+        coverAlt: "Обложка учебного фильма «Тайна маяка» — маяк и луч света над морем"
+      },
+      {
+        id: 3,
+        title: "Северный ветер",
+        minutes: 105,
+        rating: 8.1,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLQt9Cw0YHQvdC10LbQtdC90L3Ri9C5INC70LXRgSDQuCDQu9C40L3QuNC4INCy0LXRgtGA0LAiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNFNEVFRjQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQTlDNkQ4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJnbG93IiBjeD0iNTAlIiBjeT0iMjglIiByPSI3MiUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMyRjVEN0MiIHN0b3Atb3BhY2l0eT0iLjMwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJGNUQ3QyIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJzaGFkZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNBOUM2RDgiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii4zNCIgc3RvcC1jb2xvcj0iI0E5QzZEOCIgc3RvcC1vcGFjaXR5PSIuNzgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQTlDNkQ4IiBzdG9wLW9wYWNpdHk9Ii45NiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idG9wc2hhZGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRTRFRUY0IiBzdG9wLW9wYWNpdHk9Ii43MiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNFNEVFRjQiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjYmcpIi8+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjZ2xvdykiLz4KICAKICAgICAgPGNpcmNsZSBjeD0iNDAyIiBjeT0iMTUwIiByPSI1NCIgZmlsbD0iIzJGNUQ3QyIgb3BhY2l0eT0iLjM1Ii8+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iNTAsMzUwIDQsNTQwIDk2LDU0MCIgZmlsbD0iIzI3NEE1RSIgb3BhY2l0eT0iMC45Ii8+PHBvbHlnb24gcG9pbnRzPSI1MCw0MjAgMTAsNTQwIDkwLDU0MCIgZmlsbD0iIzI3NEE1RSIgb3BhY2l0eT0iMC45Ii8+PHBvbHlnb24gcG9pbnRzPSIxMDQsMjkwIDU4LDU0MCAxNTAsNTQwIiBmaWxsPSIjMjc0QTVFIiBvcGFjaXR5PSIwLjk1Ii8+PHBvbHlnb24gcG9pbnRzPSIxMDQsMzYwIDY0LDU0MCAxNDQsNTQwIiBmaWxsPSIjMjc0QTVFIiBvcGFjaXR5PSIwLjk1Ii8+PHBvbHlnb24gcG9pbnRzPSIxNjAsMzgwIDExNCw1NDAgMjA2LDU0MCIgZmlsbD0iIzI3NEE1RSIgb3BhY2l0eT0iMC44Ii8+PHBvbHlnb24gcG9pbnRzPSIxNjAsNDUwIDEyMCw1NDAgMjAwLDU0MCIgZmlsbD0iIzI3NEE1RSIgb3BhY2l0eT0iMC44Ii8+PHBvbHlnb24gcG9pbnRzPSIzOTgsMzMwIDM1Miw1NDAgNDQ0LDU0MCIgZmlsbD0iIzI3NEE1RSIgb3BhY2l0eT0iMC45Ii8+PHBvbHlnb24gcG9pbnRzPSIzOTgsNDAwIDM1OCw1NDAgNDM4LDU0MCIgZmlsbD0iIzI3NEE1RSIgb3BhY2l0eT0iMC45Ii8+PHBvbHlnb24gcG9pbnRzPSI0NTIsMjYwIDQwNiw1NDAgNDk4LDU0MCIgZmlsbD0iIzI3NEE1RSIgb3BhY2l0eT0iMC45NSIvPjxwb2x5Z29uIHBvaW50cz0iNDUyLDMzMCA0MTIsNTQwIDQ5Miw1NDAiIGZpbGw9IiMyNzRBNUUiIG9wYWNpdHk9IjAuOTUiLz48cG9seWdvbiBwb2ludHM9IjUwMCwzNzAgNDU0LDU0MCA1NDYsNTQwIiBmaWxsPSIjMjc0QTVFIiBvcGFjaXR5PSIwLjgiLz48cG9seWdvbiBwb2ludHM9IjUwMCw0NDAgNDYwLDU0MCA1NDAsNTQwIiBmaWxsPSIjMjc0QTVFIiBvcGFjaXR5PSIwLjgiLz4KICAgICAgPGcgZmlsbD0iI0E5QzZEOCI+PHBhdGggZD0iTTAgNTEyIFExMjAgNDkyIDI0MCA1MTIgVDU0MCA1MDggVjgxMCBIMCBaIi8+PC9nPgogICAgICA8ZyBzdHJva2U9IiMyRjVEN0MiIHN0cm9rZS13aWR0aD0iMyIgZmlsbD0ibm9uZSIgb3BhY2l0eT0iLjU1IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgICAgIDxwYXRoIGQ9Ik01NCAyMjAgQzE0MCAxOTAgMTk2IDI1MiAyODYgMjIyIFM0MjAgMTg2IDUwMCAyMTQiLz4KICAgICAgICA8cGF0aCBkPSJNMzggMjYyIEMxMzAgMjMyIDIwOCAyOTIgMzAwIDI2MiBTNDMyIDIyNiA1MTQgMjU0Ii8+CiAgICAgICAgPHBhdGggZD0iTTcwIDMwNCBDMTUwIDI4MCAyMjAgMzMwIDMwNiAzMDQgUzQzMCAyNzAgNDk0IDI5MiIvPgogICAgICA8L2c+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSIxMzAiIGZpbGw9InVybCgjdG9wc2hhZGUpIi8+CiAgPHJlY3QgeT0iNTQ4IiB3aWR0aD0iNTQwIiBoZWlnaHQ9IjI2MiIgZmlsbD0idXJsKCNzaGFkZSkiLz4KICA8cGF0dGVybiBpZD0iZG90cyIgd2lkdGg9IjciIGhlaWdodD0iNyIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9Ii43IiBmaWxsPSIjMDAwMDAwIi8+PC9wYXR0ZXJuPjxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2RvdHMpIiBvcGFjaXR5PSIuMDM1Ii8+CiAgPHRleHQgeD0iNDQiIHk9IjYyIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMy40IiBmaWxsPSIjMTIyNDJGIiBvcGFjaXR5PSIuNzgiPtCa0JjQndCe0KDQldCZ0KLQmNCd0JM8L3RleHQ+CiAgPHJlY3QgeD0iNDQiIHk9Ijc2IiB3aWR0aD0iNTgiIGhlaWdodD0iMyIgZmlsbD0iIzJGNUQ3QyIvPgogIDx0ZXh0IHg9IjQ0IiB5PSI1NzguNSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMi4yIiBmaWxsPSIjMTIyNDJGIiBvcGFjaXR5PSIuNyI+0KPQp9CV0JHQndCr0Jkg0KTQmNCb0KzQnCDCtyAyMDI2PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI2NTIuNSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsICdUaW1lcyBOZXcgUm9tYW4nLCBzZXJpZiIgZm9udC1zaXplPSI1OCIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEyMjQyRiIgbGV0dGVyLXNwYWNpbmc9Ii0xLjIiPjx0c3BhbiB4PSI0NCIgZHk9IjAuMCI+0KHQtdCy0LXRgNC90YvQuTwvdHNwYW4+PHRzcGFuIHg9IjQ0IiBkeT0iNjEuNSI+0LLQtdGC0LXRgDwvdHNwYW4+PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI3NzYiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIxLjgiIGZpbGw9IiMyRjVEN0MiPjEwNSDQnNCY0J0gwrcgOCwxIC8gMTA8L3RleHQ+Cjwvc3ZnPg==",
+        coverAlt: "Обложка учебного фильма «Северный ветер» — заснеженный лес и линии ветра"
+      },
+      {
+        id: 4,
+        title: "Письма с орбиты",
+        minutes: 118,
+        rating: 8.7,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLQv9C70LDQvdC10YLQsCwg0L7RgNCx0LjRgtCwINC4INC/0LjRgdGM0LzQvi3RgdC/0YPRgtC90LjQuiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzI0MUEzQSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM0QjJFNjMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9Imdsb3ciIGN4PSI1MCUiIGN5PSIyOCUiIHI9IjcyJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0YwQTQ2QiIgc3RvcC1vcGFjaXR5PSIuMzAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRjBBNDZCIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNoYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzRCMkU2MyIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjM0IiBzdG9wLWNvbG9yPSIjNEIyRTYzIiBzdG9wLW9wYWNpdHk9Ii43OCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM0QjJFNjMiIHN0b3Atb3BhY2l0eT0iLjk2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ0b3BzaGFkZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMyNDFBM0EiIHN0b3Atb3BhY2l0eT0iLjcyIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzI0MUEzQSIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNiZykiLz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNnbG93KSIvPgogIAogICAgICA8Y2lyY2xlIGN4PSI2MCIgY3k9Ijk2IiByPSIyLjIiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9IjExMCIgY3k9IjE1MCIgcj0iMS42IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSIxNzAiIGN5PSI5MiIgcj0iMS44IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSIyMjgiIGN5PSIxMzIiIHI9IjEuNCIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iMzQiIGN5PSIyMTQiIHI9IjEuNiIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iMzE4IiBjeT0iMTA0IiByPSIxLjgiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9IjM2NiIgY3k9Ijc4IiByPSIxLjQiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9IjQ1MiIgY3k9IjEyNCIgcj0iMi4wIiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSI0OTIiIGN5PSIxOTAiIHI9IjEuNSIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iODYiIGN5PSIzMDAiIHI9IjEuMyIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iNDMyIiBjeT0iMjUwIiByPSIxLjYiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9IjUwMCIgY3k9IjMyMCIgcj0iMS4wIiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz4KICAgICAgPGNpcmNsZSBjeD0iMjcwIiBjeT0iMzMwIiByPSI5OCIgZmlsbD0iI0YwQTQ2QiIgb3BhY2l0eT0iLjkyIi8+CiAgICAgIDxjaXJjbGUgY3g9IjIzMiIgY3k9IjI5OCIgcj0iMjAiIGZpbGw9IiMxNDBFMjQiIG9wYWNpdHk9Ii4xNCIvPgogICAgICA8Y2lyY2xlIGN4PSIzMDYiIGN5PSIzNjIiIHI9IjEzIiBmaWxsPSIjMTQwRTI0IiBvcGFjaXR5PSIuMSIvPgogICAgICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNGQkYzRTkiIHN0cm9rZS13aWR0aD0iMi41IiBvcGFjaXR5PSIuNyI+CiAgICAgICAgPGVsbGlwc2UgY3g9IjI3MCIgY3k9IjMzMCIgcng9IjE3OCIgcnk9IjU4IiB0cmFuc2Zvcm09InJvdGF0ZSgtMTYgMjcwIDMzMCkiLz4KICAgICAgICA8ZWxsaXBzZSBjeD0iMjcwIiBjeT0iMzMwIiByeD0iMjA2IiByeT0iNzYiIHRyYW5zZm9ybT0icm90YXRlKC0xNiAyNzAgMzMwKSIgb3BhY2l0eT0iLjM1Ii8+CiAgICAgIDwvZz4KICAgICAgPGNpcmNsZSBjeD0iNDI0IiBjeT0iMjY4IiByPSI5IiBmaWxsPSIjRkJGM0U5Ii8+CiAgICAgIDxnIHN0cm9rZT0iI0YwQTQ2QiIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuNDUiPgogICAgICAgIDxwYXRoIGQ9Ik05NiA0NDggbDIyIC0yMiBsMTYgMTYgbDI2IC0zMCIvPgogICAgICAgIDxwYXRoIGQ9Ik0zNjYgMTcwIGwxOCAtMTggbDE0IDE0Ii8+CiAgICAgIDwvZz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjEzMCIgZmlsbD0idXJsKCN0b3BzaGFkZSkiLz4KICA8cmVjdCB5PSI1NDgiIHdpZHRoPSI1NDAiIGhlaWdodD0iMjYyIiBmaWxsPSJ1cmwoI3NoYWRlKSIvPgogIDxwYXR0ZXJuIGlkPSJkb3RzIiB3aWR0aD0iNyIgaGVpZ2h0PSI3IiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48Y2lyY2xlIGN4PSIxIiBjeT0iMSIgcj0iLjciIGZpbGw9IiMwMDAwMDAiLz48L3BhdHRlcm4+PHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjZG90cykiIG9wYWNpdHk9Ii4wMzUiLz4KICA8dGV4dCB4PSI0NCIgeT0iNjIiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIzLjQiIGZpbGw9IiNGQkYzRTkiIG9wYWNpdHk9Ii43OCI+0JrQmNCd0J7QoNCV0JnQotCY0J3QkzwvdGV4dD4KICA8cmVjdCB4PSI0NCIgeT0iNzYiIHdpZHRoPSI1OCIgaGVpZ2h0PSIzIiBmaWxsPSIjRjBBNDZCIi8+CiAgPHRleHQgeD0iNDQiIHk9IjU3OC41IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIyLjIiIGZpbGw9IiNGQkYzRTkiIG9wYWNpdHk9Ii43Ij7Qo9Cn0JXQkdCd0KvQmSDQpNCY0JvQrNCcIMK3IDIwMjY8L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9IjY1Mi41IiBmb250LWZhbWlseT0iR2VvcmdpYSwgJ1RpbWVzIE5ldyBSb21hbicsIHNlcmlmIiBmb250LXNpemU9IjU4IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjRkJGM0U5IiBsZXR0ZXItc3BhY2luZz0iLTEuMiI+PHRzcGFuIHg9IjQ0IiBkeT0iMC4wIj7Qn9C40YHRjNC80LAg0YE8L3RzcGFuPjx0c3BhbiB4PSI0NCIgZHk9IjYxLjUiPtC+0YDQsdC40YLRizwvdHNwYW4+PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI3NzYiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIxLjgiIGZpbGw9IiNGMEE0NkIiPjExOCDQnNCY0J0gwrcgOCw3IC8gMTA8L3RleHQ+Cjwvc3ZnPg==",
+        coverAlt: "Обложка учебного фильма «Письма с орбиты» — планета, орбита и письмо-спутник"
+      },
+      {
+        id: 5,
+        title: "Дорога к морю",
+        minutes: 96,
+        rating: 8.2,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLQtNC+0YDQvtCz0LAg0Log0LzQvtGA0Y4g0Lgg0YHQvtC70L3RhtC1Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRjhFNkM4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0U5Qjk4QSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZ2xvdyIgY3g9IjUwJSIgY3k9IjI4JSIgcj0iNzIlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMUY2Rjc4IiBzdG9wLW9wYWNpdHk9Ii4zMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxRjZGNzgiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ic2hhZGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRTlCOThBIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMzQiIHN0b3AtY29sb3I9IiNFOUI5OEEiIHN0b3Atb3BhY2l0eT0iLjc4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0U5Qjk4QSIgc3RvcC1vcGFjaXR5PSIuOTYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InRvcHNoYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0Y4RTZDOCIgc3RvcC1vcGFjaXR5PSIuNzIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRjhFNkM4IiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2dsb3cpIi8+CiAgCiAgICAgIDxjaXJjbGUgY3g9IjM5NiIgY3k9IjE3NiIgcj0iNTgiIGZpbGw9IiMxRjZGNzgiIG9wYWNpdHk9Ii44NSIvPgogICAgICA8cmVjdCB4PSIwIiB5PSIzNjAiIHdpZHRoPSI1NDAiIGhlaWdodD0iNzAiIGZpbGw9IiMxQzRFNTQiIG9wYWNpdHk9Ii4yMiIvPgogICAgICA8ZyBzdHJva2U9IiMxRjZGNzgiIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjQ1Ij4KICAgICAgICA8cGF0aCBkPSJNMCAzOTQgcTMwIC03IDYwIDAgdDYwIDAgdDYwIDAgdDYwIDAgdDYwIDAgdDYwIDAgdDYwIDAgdDYwIDAgdDYwIDAiLz4KICAgICAgPC9nPgogICAgICA8cG9seWdvbiBwb2ludHM9IjIwNiw0MzAgMzM0LDQzMCA0MjQsODEwIDExNiw4MTAiIGZpbGw9IiMxQzRFNTQiIG9wYWNpdHk9Ii45Ii8+CiAgICAgIDxnIHN0cm9rZT0iIzFGNkY3OCIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtZGFzaGFycmF5PSIyNiAzMCIgb3BhY2l0eT0iLjkiPgogICAgICAgIDxwYXRoIGQ9Ik0yNzAgNDU4IEwyNzAgNzkwIi8+CiAgICAgIDwvZz4KICAgICAgPGcgc3Ryb2tlPSIjMjMzMDNBIiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9Ii4zIj4KICAgICAgICA8cGF0aCBkPSJNMCA0MzAgSDU0MCIvPgogICAgICA8L2c+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSIxMzAiIGZpbGw9InVybCgjdG9wc2hhZGUpIi8+CiAgPHJlY3QgeT0iNTQ4IiB3aWR0aD0iNTQwIiBoZWlnaHQ9IjI2MiIgZmlsbD0idXJsKCNzaGFkZSkiLz4KICA8cGF0dGVybiBpZD0iZG90cyIgd2lkdGg9IjciIGhlaWdodD0iNyIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9Ii43IiBmaWxsPSIjMDAwMDAwIi8+PC9wYXR0ZXJuPjxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2RvdHMpIiBvcGFjaXR5PSIuMDM1Ii8+CiAgPHRleHQgeD0iNDQiIHk9IjYyIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMy40IiBmaWxsPSIjMjMzMDNBIiBvcGFjaXR5PSIuNzgiPtCa0JjQndCe0KDQldCZ0KLQmNCd0JM8L3RleHQ+CiAgPHJlY3QgeD0iNDQiIHk9Ijc2IiB3aWR0aD0iNTgiIGhlaWdodD0iMyIgZmlsbD0iIzFGNkY3OCIvPgogIDx0ZXh0IHg9IjQ0IiB5PSI2NDAuMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMi4yIiBmaWxsPSIjMjMzMDNBIiBvcGFjaXR5PSIuNyI+0KPQp9CV0JHQndCr0Jkg0KTQmNCb0KzQnCDCtyAyMDI2PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI3MTQuMCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsICdUaW1lcyBOZXcgUm9tYW4nLCBzZXJpZiIgZm9udC1zaXplPSI1OCIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzIzMzAzQSIgbGV0dGVyLXNwYWNpbmc9Ii0xLjIiPjx0c3BhbiB4PSI0NCIgZHk9IjAuMCI+0JTQvtGA0L7Qs9CwINC6INC80L7RgNGOPC90c3Bhbj48L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9Ijc3NiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjEuOCIgZmlsbD0iIzFGNkY3OCI+OTYg0JzQmNCdIMK3IDgsMiAvIDEwPC90ZXh0Pgo8L3N2Zz4=",
+        coverAlt: "Обложка учебного фильма «Дорога к морю» — дорога к морю и солнце"
+      },
+      {
+        id: 6,
+        title: "Город без часов",
+        minutes: 132,
+        rating: 8.6,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLQs9C+0YDQvtC0INC4INC/0YPRgdGC0L7QuSDRhtC40YTQtdGA0LHQu9Cw0YIiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMyQjJGMzYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNEM1NTYwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJnbG93IiBjeD0iNTAlIiBjeT0iMjglIiByPSI3MiUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNFOEI0NEEiIHN0b3Atb3BhY2l0eT0iLjMwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0U4QjQ0QSIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJzaGFkZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM0QzU1NjAiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii4zNCIgc3RvcC1jb2xvcj0iIzRDNTU2MCIgc3RvcC1vcGFjaXR5PSIuNzgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNEM1NTYwIiBzdG9wLW9wYWNpdHk9Ii45NiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idG9wc2hhZGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMkIyRjM2IiBzdG9wLW9wYWNpdHk9Ii43MiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyQjJGMzYiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjYmcpIi8+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjZ2xvdykiLz4KICAKICAgICAgPHJlY3QgeD0iMjQiIHk9IjM5MCIgd2lkdGg9IjU4IiBoZWlnaHQ9IjE1MCIgZmlsbD0iIzE3MUExRiIgb3BhY2l0eT0iLjkiLz48cmVjdCB4PSIzNCIgeT0iNDA4IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI1MiIgeT0iNDA4IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI3MCIgeT0iNDA4IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIzNCIgeT0iNDM2IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI1MiIgeT0iNDM2IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI3MCIgeT0iNDM2IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIzNCIgeT0iNDY0IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI1MiIgeT0iNDY0IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI3MCIgeT0iNDY0IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIzNCIgeT0iNDkyIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI1MiIgeT0iNDkyIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI3MCIgeT0iNDkyIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIzNCIgeT0iNTIwIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI1MiIgeT0iNTIwIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI3MCIgeT0iNTIwIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI4NiIgeT0iMzMwIiB3aWR0aD0iNDQiIGhlaWdodD0iMjEwIiBmaWxsPSIjMTcxQTFGIiBvcGFjaXR5PSIuOSIvPjxyZWN0IHg9Ijk2IiB5PSIzNDgiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjExNCIgeT0iMzQ4IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI5NiIgeT0iMzc2IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIxMTQiIHk9IjM3NiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iOTYiIHk9IjQwNCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMTE0IiB5PSI0MDQiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9Ijk2IiB5PSI0MzIiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjExNCIgeT0iNDMyIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI5NiIgeT0iNDYwIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIxMTQiIHk9IjQ2MCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iOTYiIHk9IjQ4OCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMTE0IiB5PSI0ODgiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9Ijk2IiB5PSI1MTYiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjExNCIgeT0iNTE2IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIxMzQiIHk9IjQyMCIgd2lkdGg9IjY2IiBoZWlnaHQ9IjEyMCIgZmlsbD0iIzE3MUExRiIgb3BhY2l0eT0iLjkiLz48cmVjdCB4PSIxNDQiIHk9IjQzOCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMTYyIiB5PSI0MzgiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjE4MCIgeT0iNDM4IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIxNDQiIHk9IjQ2NiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMTYyIiB5PSI0NjYiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjE4MCIgeT0iNDY2IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIxNDQiIHk9IjQ5NCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMTYyIiB5PSI0OTQiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjE4MCIgeT0iNDk0IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIxNDQiIHk9IjUyMiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMTYyIiB5PSI1MjIiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjE4MCIgeT0iNTIyIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIyMDQiIHk9IjM2MCIgd2lkdGg9IjUwIiBoZWlnaHQ9IjE4MCIgZmlsbD0iIzE3MUExRiIgb3BhY2l0eT0iLjkiLz48cmVjdCB4PSIyMTQiIHk9IjM3OCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMjMyIiB5PSIzNzgiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjIxNCIgeT0iNDA2IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIyMzIiIHk9IjQwNiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMjE0IiB5PSI0MzQiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjIzMiIgeT0iNDM0IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIyMTQiIHk9IjQ2MiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMjMyIiB5PSI0NjIiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjIxNCIgeT0iNDkwIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIyMzIiIHk9IjQ5MCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMjE0IiB5PSI1MTgiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjIzMiIgeT0iNTE4IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIyNTgiIHk9IjMwMCIgd2lkdGg9IjcyIiBoZWlnaHQ9IjI0MCIgZmlsbD0iIzE3MUExRiIgb3BhY2l0eT0iLjkiLz48cmVjdCB4PSIyNjgiIHk9IjMxOCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMjg2IiB5PSIzMTgiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjMwNCIgeT0iMzE4IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIyNjgiIHk9IjM0NiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMjg2IiB5PSIzNDYiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjMwNCIgeT0iMzQ2IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIyNjgiIHk9IjM3NCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMjg2IiB5PSIzNzQiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjMwNCIgeT0iMzc0IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIyNjgiIHk9IjQwMiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMjg2IiB5PSI0MDIiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjMwNCIgeT0iNDAyIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIyNjgiIHk9IjQzMCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMjg2IiB5PSI0MzAiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjMwNCIgeT0iNDMwIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIyNjgiIHk9IjQ1OCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMjg2IiB5PSI0NTgiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjMwNCIgeT0iNDU4IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIyNjgiIHk9IjQ4NiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMjg2IiB5PSI0ODYiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjMwNCIgeT0iNDg2IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIyNjgiIHk9IjUxNCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMjg2IiB5PSI1MTQiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjMwNCIgeT0iNTE0IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIzMzQiIHk9IjM5MCIgd2lkdGg9IjQ2IiBoZWlnaHQ9IjE1MCIgZmlsbD0iIzE3MUExRiIgb3BhY2l0eT0iLjkiLz48cmVjdCB4PSIzNDQiIHk9IjQwOCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMzYyIiB5PSI0MDgiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjM0NCIgeT0iNDM2IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIzNjIiIHk9IjQzNiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMzQ0IiB5PSI0NjQiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjM2MiIgeT0iNDY0IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIzNDQiIHk9IjQ5MiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMzYyIiB5PSI0OTIiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjM0NCIgeT0iNTIwIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIzNjIiIHk9IjUyMCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMzg0IiB5PSIzNDAiIHdpZHRoPSI2MiIgaGVpZ2h0PSIyMDAiIGZpbGw9IiMxNzFBMUYiIG9wYWNpdHk9Ii45Ii8+PHJlY3QgeD0iMzk0IiB5PSIzNTgiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjQxMiIgeT0iMzU4IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI0MzAiIHk9IjM1OCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMzk0IiB5PSIzODYiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjQxMiIgeT0iMzg2IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI0MzAiIHk9IjM4NiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMzk0IiB5PSI0MTQiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjQxMiIgeT0iNDE0IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI0MzAiIHk9IjQxNCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMzk0IiB5PSI0NDIiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjQxMiIgeT0iNDQyIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI0MzAiIHk9IjQ0MiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMzk0IiB5PSI0NzAiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjQxMiIgeT0iNDcwIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI0MzAiIHk9IjQ3MCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMzk0IiB5PSI0OTgiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjQxMiIgeT0iNDk4IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI0MzAiIHk9IjQ5OCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMzk0IiB5PSI1MjYiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjQxMiIgeT0iNTI2IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI0MzAiIHk9IjUyNiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iNDUwIiB5PSI0MTAiIHdpZHRoPSI2MiIgaGVpZ2h0PSIxMzAiIGZpbGw9IiMxNzFBMUYiIG9wYWNpdHk9Ii45Ii8+PHJlY3QgeD0iNDYwIiB5PSI0MjgiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjQ3OCIgeT0iNDI4IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI0OTYiIHk9IjQyOCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iNDYwIiB5PSI0NTYiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjQ3OCIgeT0iNDU2IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI0OTYiIHk9IjQ1NiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iNDYwIiB5PSI0ODQiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjQ3OCIgeT0iNDg0IiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI0OTYiIHk9IjQ4NCIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iNDYwIiB5PSI1MTIiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIGZpbGw9IiNFOEI0NEEiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjQ3OCIgeT0iNTEyIiB3aWR0aD0iNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRThCNDRBIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI0OTYiIHk9IjUxMiIgd2lkdGg9IjYiIGhlaWdodD0iOCIgZmlsbD0iI0U4QjQ0QSIgb3BhY2l0eT0iLjU1Ii8+CiAgICAgIDxjaXJjbGUgY3g9IjI3MCIgY3k9IjIwOCIgcj0iNzIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0U4QjQ0QSIgc3Ryb2tlLXdpZHRoPSI2IiBvcGFjaXR5PSIuOSIvPgogICAgICA8ZyBzdHJva2U9IiNFOEI0NEEiIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjYiPgogICAgICAgIDxwYXRoIGQ9Ik0yNzAgMTQ4IHYxMiIvPjxwYXRoIGQ9Ik0yNzAgMjU2IHYxMiIvPjxwYXRoIGQ9Ik0yMTAgMjA4IGgxMiIvPjxwYXRoIGQ9Ik0zMTggMjA4IGgxMiIvPgogICAgICA8L2c+CiAgICAgIDxnIHN0cm9rZT0iI0Y0RjFFQSIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuMjUiPjxwYXRoIGQ9Ik0wIDU0MCBINTQwIi8+PC9nPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iMTMwIiBmaWxsPSJ1cmwoI3RvcHNoYWRlKSIvPgogIDxyZWN0IHk9IjU0OCIgd2lkdGg9IjU0MCIgaGVpZ2h0PSIyNjIiIGZpbGw9InVybCgjc2hhZGUpIi8+CiAgPHBhdHRlcm4gaWQ9ImRvdHMiIHdpZHRoPSI3IiBoZWlnaHQ9IjciIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiPjxjaXJjbGUgY3g9IjEiIGN5PSIxIiByPSIuNyIgZmlsbD0iIzAwMDAwMCIvPjwvcGF0dGVybj48cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNkb3RzKSIgb3BhY2l0eT0iLjAzNSIvPgogIDx0ZXh0IHg9IjQ0IiB5PSI2MiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjMuNCIgZmlsbD0iI0Y0RjFFQSIgb3BhY2l0eT0iLjc4Ij7QmtCY0J3QntCg0JXQmdCi0JjQndCTPC90ZXh0PgogIDxyZWN0IHg9IjQ0IiB5PSI3NiIgd2lkdGg9IjU4IiBoZWlnaHQ9IjMiIGZpbGw9IiNFOEI0NEEiLz4KICA8dGV4dCB4PSI0NCIgeT0iNTc4LjUiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEuNSIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjIuMiIgZmlsbD0iI0Y0RjFFQSIgb3BhY2l0eT0iLjciPtCj0KfQldCR0J3Qq9CZINCk0JjQm9Cs0JwgwrcgMjAyNjwvdGV4dD4KICA8dGV4dCB4PSI0NCIgeT0iNjUyLjUiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iNTgiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNGNEYxRUEiIGxldHRlci1zcGFjaW5nPSItMS4yIj48dHNwYW4geD0iNDQiIGR5PSIwLjAiPtCT0L7RgNC+0LQg0LHQtdC3PC90c3Bhbj48dHNwYW4geD0iNDQiIGR5PSI2MS41Ij7Rh9Cw0YHQvtCyPC90c3Bhbj48L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9Ijc3NiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjEuOCIgZmlsbD0iI0U4QjQ0QSI+MTMyINCc0JjQnSDCtyA4LDYgLyAxMDwvdGV4dD4KPC9zdmc+",
+        coverAlt: "Обложка учебного фильма «Город без часов» — город и пустой циферблат"
+      },
+      {
+        id: 7,
+        title: "Тихий сигнал",
+        minutes: 88,
+        rating: 7.6,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLRgNCw0LTQuNC+0LzQsNGH0YLQsCDQuCDRgNCw0YHRhdC+0LTRj9GJ0LjQtdGB0Y8g0LLQvtC70L3RiyI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzBGMkEyRSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxRDRBNEYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9Imdsb3ciIGN4PSI1MCUiIGN5PSIyOCUiIHI9IjcyJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzdGRTBDMyIgc3RvcC1vcGFjaXR5PSIuMzAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN0ZFMEMzIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNoYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFENEE0RiIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjM0IiBzdG9wLWNvbG9yPSIjMUQ0QTRGIiBzdG9wLW9wYWNpdHk9Ii43OCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxRDRBNEYiIHN0b3Atb3BhY2l0eT0iLjk2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ0b3BzaGFkZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwRjJBMkUiIHN0b3Atb3BhY2l0eT0iLjcyIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBGMkEyRSIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNiZykiLz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNnbG93KSIvPgogIAogICAgICA8ZyBzdHJva2U9IiM3RkUwQzMiIGZpbGw9Im5vbmUiIG9wYWNpdHk9Ii41NSIgc3Ryb2tlLXdpZHRoPSIzIj4KICAgICAgICA8cGF0aCBkPSJNMjcwIDI4MiBBNzIgNzIgMCAwIDEgMzQyIDM1NCIvPjxwYXRoIGQ9Ik0yNzAgMjgyIEE3MiA3MiAwIDAgMCAxOTggMzU0Ii8+CiAgICAgICAgPHBhdGggZD0iTTI3MCAyODIgQTExNiAxMTYgMCAwIDEgMzg2IDM5OCIvPjxwYXRoIGQ9Ik0yNzAgMjgyIEExMTYgMTE2IDAgMCAwIDE1NCAzOTgiLz4KICAgICAgICA8cGF0aCBkPSJNMjcwIDI4MiBBMTYwIDE2MCAwIDAgMSA0MzAgNDQyIi8+PHBhdGggZD0iTTI3MCAyODIgQTE2MCAxNjAgMCAwIDAgMTEwIDQ0MiIvPgogICAgICA8L2c+CiAgICAgIDxnIHN0cm9rZT0iI0VBRjdGMiIgc3Ryb2tlLXdpZHRoPSI1IiBmaWxsPSJub25lIj4KICAgICAgICA8cGF0aCBkPSJNMjcwIDI4MiBMMjI2IDU0MCIvPjxwYXRoIGQ9Ik0yNzAgMjgyIEwzMTQgNTQwIi8+CiAgICAgICAgPHBhdGggZD0iTTI0NCA0MzAgSDI5NiIvPjxwYXRoIGQ9Ik0yMzQgNDgwIEgzMDYiLz48cGF0aCBkPSJNMjUyIDM2MCBIMjg4Ii8+CiAgICAgIDwvZz4KICAgICAgPGNpcmNsZSBjeD0iMjcwIiBjeT0iMjc4IiByPSIxMCIgZmlsbD0iIzdGRTBDMyIvPgogICAgICA8ZyBzdHJva2U9IiNFQUY3RjIiIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjMiPjxwYXRoIGQ9Ik03MCA1NDAgSDQ3MCIvPjwvZz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjEzMCIgZmlsbD0idXJsKCN0b3BzaGFkZSkiLz4KICA8cmVjdCB5PSI1NDgiIHdpZHRoPSI1NDAiIGhlaWdodD0iMjYyIiBmaWxsPSJ1cmwoI3NoYWRlKSIvPgogIDxwYXR0ZXJuIGlkPSJkb3RzIiB3aWR0aD0iNyIgaGVpZ2h0PSI3IiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48Y2lyY2xlIGN4PSIxIiBjeT0iMSIgcj0iLjciIGZpbGw9IiMwMDAwMDAiLz48L3BhdHRlcm4+PHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjZG90cykiIG9wYWNpdHk9Ii4wMzUiLz4KICA8dGV4dCB4PSI0NCIgeT0iNjIiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIzLjQiIGZpbGw9IiNFQUY3RjIiIG9wYWNpdHk9Ii43OCI+0JrQmNCd0J7QoNCV0JnQotCY0J3QkzwvdGV4dD4KICA8cmVjdCB4PSI0NCIgeT0iNzYiIHdpZHRoPSI1OCIgaGVpZ2h0PSIzIiBmaWxsPSIjN0ZFMEMzIi8+CiAgPHRleHQgeD0iNDQiIHk9IjY0MC4wIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIyLjIiIGZpbGw9IiNFQUY3RjIiIG9wYWNpdHk9Ii43Ij7Qo9Cn0JXQkdCd0KvQmSDQpNCY0JvQrNCcIMK3IDIwMjY8L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9IjcxNC4wIiBmb250LWZhbWlseT0iR2VvcmdpYSwgJ1RpbWVzIE5ldyBSb21hbicsIHNlcmlmIiBmb250LXNpemU9IjU4IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjRUFGN0YyIiBsZXR0ZXItc3BhY2luZz0iLTEuMiI+PHRzcGFuIHg9IjQ0IiBkeT0iMC4wIj7QotC40YXQuNC5INGB0LjQs9C90LDQuzwvdHNwYW4+PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI3NzYiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIxLjgiIGZpbGw9IiM3RkUwQzMiPjg4INCc0JjQnSDCtyA3LDYgLyAxMDwvdGV4dD4KPC9zdmc+",
+        coverAlt: "Обложка учебного фильма «Тихий сигнал» — радиомачта и расходящиеся волны"
+      },
+      {
+        id: 8,
+        title: "Лето на плёнке",
+        minutes: 102,
+        rating: 8.9,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLQutCw0LTRgCDQv9C70ZHQvdC60Lgg0Lgg0LvQtdGC0L3QtdC1INGB0L7Qu9C90YbQtSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0Y4RENDMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGMkE0OEEiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9Imdsb3ciIGN4PSI1MCUiIGN5PSIyOCUiIHI9IjcyJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0IyM0EyRSIgc3RvcC1vcGFjaXR5PSIuMzAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQjIzQTJFIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNoYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0YyQTQ4QSIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjM0IiBzdG9wLWNvbG9yPSIjRjJBNDhBIiBzdG9wLW9wYWNpdHk9Ii43OCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGMkE0OEEiIHN0b3Atb3BhY2l0eT0iLjk2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ0b3BzaGFkZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGOERDQzAiIHN0b3Atb3BhY2l0eT0iLjcyIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0Y4RENDMCIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNiZykiLz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNnbG93KSIvPgogIAogICAgICA8Y2lyY2xlIGN4PSIyNzAiIGN5PSIxNzAiIHI9IjY2IiBmaWxsPSIjQjIzQTJFIiBvcGFjaXR5PSIuOSIvPgogICAgICA8ZyB0cmFuc2Zvcm09InJvdGF0ZSgtOCAyNzAgMzMwKSI+CiAgICAgICAgPHJlY3QgeD0iLTcwIiB5PSIyMjYiIHdpZHRoPSI2ODAiIGhlaWdodD0iMTkwIiBmaWxsPSIjN0MyQTIyIiBvcGFjaXR5PSIuOTIiLz4KICAgICAgICA8cmVjdCB4PSItNjAiIHk9IjIzOCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjE1IiByeD0iMyIgZmlsbD0iI0YyQTQ4QSIvPjxyZWN0IHg9Ii02MCIgeT0iMzkwIiB3aWR0aD0iMjAiIGhlaWdodD0iMTUiIHJ4PSIzIiBmaWxsPSIjRjJBNDhBIi8+PHJlY3QgeD0iLTE4IiB5PSIyMzgiIHdpZHRoPSIyMCIgaGVpZ2h0PSIxNSIgcng9IjMiIGZpbGw9IiNGMkE0OEEiLz48cmVjdCB4PSItMTgiIHk9IjM5MCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjE1IiByeD0iMyIgZmlsbD0iI0YyQTQ4QSIvPjxyZWN0IHg9IjI0IiB5PSIyMzgiIHdpZHRoPSIyMCIgaGVpZ2h0PSIxNSIgcng9IjMiIGZpbGw9IiNGMkE0OEEiLz48cmVjdCB4PSIyNCIgeT0iMzkwIiB3aWR0aD0iMjAiIGhlaWdodD0iMTUiIHJ4PSIzIiBmaWxsPSIjRjJBNDhBIi8+PHJlY3QgeD0iNjYiIHk9IjIzOCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjE1IiByeD0iMyIgZmlsbD0iI0YyQTQ4QSIvPjxyZWN0IHg9IjY2IiB5PSIzOTAiIHdpZHRoPSIyMCIgaGVpZ2h0PSIxNSIgcng9IjMiIGZpbGw9IiNGMkE0OEEiLz48cmVjdCB4PSIxMDgiIHk9IjIzOCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjE1IiByeD0iMyIgZmlsbD0iI0YyQTQ4QSIvPjxyZWN0IHg9IjEwOCIgeT0iMzkwIiB3aWR0aD0iMjAiIGhlaWdodD0iMTUiIHJ4PSIzIiBmaWxsPSIjRjJBNDhBIi8+PHJlY3QgeD0iMTUwIiB5PSIyMzgiIHdpZHRoPSIyMCIgaGVpZ2h0PSIxNSIgcng9IjMiIGZpbGw9IiNGMkE0OEEiLz48cmVjdCB4PSIxNTAiIHk9IjM5MCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjE1IiByeD0iMyIgZmlsbD0iI0YyQTQ4QSIvPjxyZWN0IHg9IjE5MiIgeT0iMjM4IiB3aWR0aD0iMjAiIGhlaWdodD0iMTUiIHJ4PSIzIiBmaWxsPSIjRjJBNDhBIi8+PHJlY3QgeD0iMTkyIiB5PSIzOTAiIHdpZHRoPSIyMCIgaGVpZ2h0PSIxNSIgcng9IjMiIGZpbGw9IiNGMkE0OEEiLz48cmVjdCB4PSIyMzQiIHk9IjIzOCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjE1IiByeD0iMyIgZmlsbD0iI0YyQTQ4QSIvPjxyZWN0IHg9IjIzNCIgeT0iMzkwIiB3aWR0aD0iMjAiIGhlaWdodD0iMTUiIHJ4PSIzIiBmaWxsPSIjRjJBNDhBIi8+PHJlY3QgeD0iMjc2IiB5PSIyMzgiIHdpZHRoPSIyMCIgaGVpZ2h0PSIxNSIgcng9IjMiIGZpbGw9IiNGMkE0OEEiLz48cmVjdCB4PSIyNzYiIHk9IjM5MCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjE1IiByeD0iMyIgZmlsbD0iI0YyQTQ4QSIvPjxyZWN0IHg9IjMxOCIgeT0iMjM4IiB3aWR0aD0iMjAiIGhlaWdodD0iMTUiIHJ4PSIzIiBmaWxsPSIjRjJBNDhBIi8+PHJlY3QgeD0iMzE4IiB5PSIzOTAiIHdpZHRoPSIyMCIgaGVpZ2h0PSIxNSIgcng9IjMiIGZpbGw9IiNGMkE0OEEiLz48cmVjdCB4PSIzNjAiIHk9IjIzOCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjE1IiByeD0iMyIgZmlsbD0iI0YyQTQ4QSIvPjxyZWN0IHg9IjM2MCIgeT0iMzkwIiB3aWR0aD0iMjAiIGhlaWdodD0iMTUiIHJ4PSIzIiBmaWxsPSIjRjJBNDhBIi8+PHJlY3QgeD0iNDAyIiB5PSIyMzgiIHdpZHRoPSIyMCIgaGVpZ2h0PSIxNSIgcng9IjMiIGZpbGw9IiNGMkE0OEEiLz48cmVjdCB4PSI0MDIiIHk9IjM5MCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjE1IiByeD0iMyIgZmlsbD0iI0YyQTQ4QSIvPjxyZWN0IHg9IjQ0NCIgeT0iMjM4IiB3aWR0aD0iMjAiIGhlaWdodD0iMTUiIHJ4PSIzIiBmaWxsPSIjRjJBNDhBIi8+PHJlY3QgeD0iNDQ0IiB5PSIzOTAiIHdpZHRoPSIyMCIgaGVpZ2h0PSIxNSIgcng9IjMiIGZpbGw9IiNGMkE0OEEiLz48cmVjdCB4PSI0ODYiIHk9IjIzOCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjE1IiByeD0iMyIgZmlsbD0iI0YyQTQ4QSIvPjxyZWN0IHg9IjQ4NiIgeT0iMzkwIiB3aWR0aD0iMjAiIGhlaWdodD0iMTUiIHJ4PSIzIiBmaWxsPSIjRjJBNDhBIi8+PHJlY3QgeD0iNTI4IiB5PSIyMzgiIHdpZHRoPSIyMCIgaGVpZ2h0PSIxNSIgcng9IjMiIGZpbGw9IiNGMkE0OEEiLz48cmVjdCB4PSI1MjgiIHk9IjM5MCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjE1IiByeD0iMyIgZmlsbD0iI0YyQTQ4QSIvPjxyZWN0IHg9IjU3MCIgeT0iMjM4IiB3aWR0aD0iMjAiIGhlaWdodD0iMTUiIHJ4PSIzIiBmaWxsPSIjRjJBNDhBIi8+PHJlY3QgeD0iNTcwIiB5PSIzOTAiIHdpZHRoPSIyMCIgaGVpZ2h0PSIxNSIgcng9IjMiIGZpbGw9IiNGMkE0OEEiLz48cmVjdCB4PSI2MTIiIHk9IjIzOCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjE1IiByeD0iMyIgZmlsbD0iI0YyQTQ4QSIvPjxyZWN0IHg9IjYxMiIgeT0iMzkwIiB3aWR0aD0iMjAiIGhlaWdodD0iMTUiIHJ4PSIzIiBmaWxsPSIjRjJBNDhBIi8+CiAgICAgICAgPGcgZmlsbD0iI0IyM0EyRSIgb3BhY2l0eT0iLjI4Ij4KICAgICAgICAgIDxyZWN0IHg9Ii00MCIgeT0iMjcyIiB3aWR0aD0iOTAiIGhlaWdodD0iOTgiIHJ4PSI0Ii8+CiAgICAgICAgICA8cmVjdCB4PSI3MCIgeT0iMjcyIiB3aWR0aD0iOTAiIGhlaWdodD0iOTgiIHJ4PSI0Ii8+CiAgICAgICAgICA8cmVjdCB4PSIxODAiIHk9IjI3MiIgd2lkdGg9IjkwIiBoZWlnaHQ9Ijk4IiByeD0iNCIvPgogICAgICAgICAgPHJlY3QgeD0iMjkwIiB5PSIyNzIiIHdpZHRoPSI5MCIgaGVpZ2h0PSI5OCIgcng9IjQiLz4KICAgICAgICAgIDxyZWN0IHg9IjQwMCIgeT0iMjcyIiB3aWR0aD0iOTAiIGhlaWdodD0iOTgiIHJ4PSI0Ii8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSIxMzAiIGZpbGw9InVybCgjdG9wc2hhZGUpIi8+CiAgPHJlY3QgeT0iNTQ4IiB3aWR0aD0iNTQwIiBoZWlnaHQ9IjI2MiIgZmlsbD0idXJsKCNzaGFkZSkiLz4KICA8cGF0dGVybiBpZD0iZG90cyIgd2lkdGg9IjciIGhlaWdodD0iNyIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9Ii43IiBmaWxsPSIjMDAwMDAwIi8+PC9wYXR0ZXJuPjxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2RvdHMpIiBvcGFjaXR5PSIuMDM1Ii8+CiAgPHRleHQgeD0iNDQiIHk9IjYyIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMy40IiBmaWxsPSIjMkMxQjFCIiBvcGFjaXR5PSIuNzgiPtCa0JjQndCe0KDQldCZ0KLQmNCd0JM8L3RleHQ+CiAgPHJlY3QgeD0iNDQiIHk9Ijc2IiB3aWR0aD0iNTgiIGhlaWdodD0iMyIgZmlsbD0iI0IyM0EyRSIvPgogIDx0ZXh0IHg9IjQ0IiB5PSI1NzguNSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMi4yIiBmaWxsPSIjMkMxQjFCIiBvcGFjaXR5PSIuNyI+0KPQp9CV0JHQndCr0Jkg0KTQmNCb0KzQnCDCtyAyMDI2PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI2NTIuNSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsICdUaW1lcyBOZXcgUm9tYW4nLCBzZXJpZiIgZm9udC1zaXplPSI1OCIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzJDMUIxQiIgbGV0dGVyLXNwYWNpbmc9Ii0xLjIiPjx0c3BhbiB4PSI0NCIgZHk9IjAuMCI+0JvQtdGC0L4g0L3QsDwvdHNwYW4+PHRzcGFuIHg9IjQ0IiBkeT0iNjEuNSI+0L/Qu9GR0L3QutC1PC90c3Bhbj48L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9Ijc3NiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjEuOCIgZmlsbD0iI0IyM0EyRSI+MTAyINCc0JjQnSDCtyA4LDkgLyAxMDwvdGV4dD4KPC9zdmc+",
+        coverAlt: "Обложка учебного фильма «Лето на плёнке» — кадр плёнки и летнее солнце"
+      },
+      {
+        id: 9,
+        title: "Комната с окном на север",
+        minutes: 124,
+        rating: 8.3,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLQvtC60L3QviDQuCDRgdC10LLQtdGA0L3Ri9C5INGB0LLQtdGCIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRTJFOEVEIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0I0QzBDQSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZ2xvdyIgY3g9IjUwJSIgY3k9IjI4JSIgcj0iNzIlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM0U1Qzc2IiBzdG9wLW9wYWNpdHk9Ii4zMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzRTVDNzYiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ic2hhZGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjQjRDMENBIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMzQiIHN0b3AtY29sb3I9IiNCNEMwQ0EiIHN0b3Atb3BhY2l0eT0iLjc4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0I0QzBDQSIgc3RvcC1vcGFjaXR5PSIuOTYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InRvcHNoYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0UyRThFRCIgc3RvcC1vcGFjaXR5PSIuNzIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRTJFOEVEIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2dsb3cpIi8+CiAgCiAgICAgIDxyZWN0IHg9IjE1MCIgeT0iMTcwIiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI0I0QzBDQSIgb3BhY2l0eT0iLjU1Ii8+CiAgICAgIDxnIHN0cm9rZT0iIzJDNDM1NiIgc3Ryb2tlLXdpZHRoPSIxNCIgZmlsbD0ibm9uZSI+CiAgICAgICAgPHJlY3QgeD0iMTUwIiB5PSIxNzAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMzAwIi8+CiAgICAgICAgPHBhdGggZD0iTTI3MCAxNzAgVjQ3MCIvPjxwYXRoIGQ9Ik0xNTAgMzIwIEgzOTAiLz4KICAgICAgPC9nPgogICAgICA8ZyBzdHJva2U9IiMxODI0MzAiIHN0cm9rZS13aWR0aD0iMyIgb3BhY2l0eT0iLjI1Ij4KICAgICAgICA8cGF0aCBkPSJNMTc2IDE5NiBIMjU2IFYzMDAgSDE3NiBaIi8+PHBhdGggZD0iTTI4NCAxOTYgSDM2NCBWMzAwIEgyODQgWiIvPgogICAgICA8L2c+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iMTUwLDQ3MCAzOTAsNDcwIDU0MCw4MTAgMCw4MTAiIGZpbGw9IiMzRTVDNzYiIG9wYWNpdHk9Ii4xIi8+CiAgICAgIDxnIHN0cm9rZT0iIzE4MjQzMCIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuMyI+PHBhdGggZD0iTTAgNTQwIEg1NDAiLz48L2c+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSIxMzAiIGZpbGw9InVybCgjdG9wc2hhZGUpIi8+CiAgPHJlY3QgeT0iNTQ4IiB3aWR0aD0iNTQwIiBoZWlnaHQ9IjI2MiIgZmlsbD0idXJsKCNzaGFkZSkiLz4KICA8cGF0dGVybiBpZD0iZG90cyIgd2lkdGg9IjciIGhlaWdodD0iNyIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9Ii43IiBmaWxsPSIjMDAwMDAwIi8+PC9wYXR0ZXJuPjxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2RvdHMpIiBvcGFjaXR5PSIuMDM1Ii8+CiAgPHRleHQgeD0iNDQiIHk9IjYyIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMy40IiBmaWxsPSIjMTgyNDMwIiBvcGFjaXR5PSIuNzgiPtCa0JjQndCe0KDQldCZ0KLQmNCd0JM8L3RleHQ+CiAgPHJlY3QgeD0iNDQiIHk9Ijc2IiB3aWR0aD0iNTgiIGhlaWdodD0iMyIgZmlsbD0iIzNFNUM3NiIvPgogIDx0ZXh0IHg9IjQ0IiB5PSI1MTcuMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMi4yIiBmaWxsPSIjMTgyNDMwIiBvcGFjaXR5PSIuNyI+0KPQp9CV0JHQndCr0Jkg0KTQmNCb0KzQnCDCtyAyMDI2PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI1OTEuMCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsICdUaW1lcyBOZXcgUm9tYW4nLCBzZXJpZiIgZm9udC1zaXplPSI1OCIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzE4MjQzMCIgbGV0dGVyLXNwYWNpbmc9Ii0xLjIiPjx0c3BhbiB4PSI0NCIgZHk9IjAuMCI+0JrQvtC80L3QsNGC0LAg0YE8L3RzcGFuPjx0c3BhbiB4PSI0NCIgZHk9IjYxLjUiPtC+0LrQvdC+0Lwg0L3QsDwvdHNwYW4+PHRzcGFuIHg9IjQ0IiBkeT0iNjEuNSI+0YHQtdCy0LXRgDwvdHNwYW4+PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI3NzYiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIxLjgiIGZpbGw9IiMzRTVDNzYiPjEyNCDQnNCY0J0gwrcgOCwzIC8gMTA8L3RleHQ+Cjwvc3ZnPg==",
+        coverAlt: "Обложка учебного фильма «Комната с окном на север» — окно и северный свет"
+      },
+      {
+        id: 10,
+        title: "Седьмой вагон",
+        minutes: 79,
+        rating: 7.8,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLRgdC10LTRjNC80L7QuSDQstCw0LPQvtC9INC/0L7QtdC30LTQsCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzRBMUYyQiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3QTMzNDMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9Imdsb3ciIGN4PSI1MCUiIGN5PSIyOCUiIHI9IjcyJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0U5QzQ2QSIgc3RvcC1vcGFjaXR5PSIuMzAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRTlDNDZBIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNoYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzdBMzM0MyIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjM0IiBzdG9wLWNvbG9yPSIjN0EzMzQzIiBzdG9wLW9wYWNpdHk9Ii43OCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3QTMzNDMiIHN0b3Atb3BhY2l0eT0iLjk2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ0b3BzaGFkZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM0QTFGMkIiIHN0b3Atb3BhY2l0eT0iLjcyIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzRBMUYyQiIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNiZykiLz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNnbG93KSIvPgogIAogICAgICA8dGV4dCB4PSIyNzAiIHk9IjI1MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsIHNlcmlmIiBmb250LXNpemU9IjEyMCIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI0U5QzQ2QSIgb3BhY2l0eT0iLjkyIj43PC90ZXh0PgogICAgICA8ZyBmaWxsPSIjMkEwRjE2Ij4KICAgICAgICA8cmVjdCB4PSI4NiIgeT0iMzAwIiB3aWR0aD0iMzY4IiBoZWlnaHQ9IjE2NCIgcng9IjIyIi8+CiAgICAgICAgPGNpcmNsZSBjeD0iMTU0IiBjeT0iNDc0IiByPSIxOCIvPjxjaXJjbGUgY3g9IjM4NiIgY3k9IjQ3NCIgcj0iMTgiLz4KICAgICAgPC9nPgogICAgICA8ZyBmaWxsPSIjRTlDNDZBIj4KICAgICAgICA8cmVjdCB4PSIxMTIiIHk9IjMyOCIgd2lkdGg9IjQyIiBoZWlnaHQ9IjU4IiByeD0iNiIvPgogICAgICAgIDxyZWN0IHg9IjE2NiIgeT0iMzI4IiB3aWR0aD0iNDIiIGhlaWdodD0iNTgiIHJ4PSI2Ii8+CiAgICAgICAgPHJlY3QgeD0iMjIwIiB5PSIzMjgiIHdpZHRoPSI0MiIgaGVpZ2h0PSI1OCIgcng9IjYiLz4KICAgICAgICA8cmVjdCB4PSIyNzQiIHk9IjMyOCIgd2lkdGg9IjQyIiBoZWlnaHQ9IjU4IiByeD0iNiIvPgogICAgICAgIDxyZWN0IHg9IjMyOCIgeT0iMzI4IiB3aWR0aD0iNDIiIGhlaWdodD0iNTgiIHJ4PSI2Ii8+CiAgICAgICAgPHJlY3QgeD0iMzgyIiB5PSIzMjgiIHdpZHRoPSI0MiIgaGVpZ2h0PSI1OCIgcng9IjYiLz4KICAgICAgPC9nPgogICAgICA8ZyBzdHJva2U9IiNGQkYxRTYiIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjMiPjxwYXRoIGQ9Ik01MiA0OTIgSDQ4OCIvPjwvZz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjEzMCIgZmlsbD0idXJsKCN0b3BzaGFkZSkiLz4KICA8cmVjdCB5PSI1NDgiIHdpZHRoPSI1NDAiIGhlaWdodD0iMjYyIiBmaWxsPSJ1cmwoI3NoYWRlKSIvPgogIDxwYXR0ZXJuIGlkPSJkb3RzIiB3aWR0aD0iNyIgaGVpZ2h0PSI3IiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48Y2lyY2xlIGN4PSIxIiBjeT0iMSIgcj0iLjciIGZpbGw9IiMwMDAwMDAiLz48L3BhdHRlcm4+PHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjZG90cykiIG9wYWNpdHk9Ii4wMzUiLz4KICA8dGV4dCB4PSI0NCIgeT0iNjIiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIzLjQiIGZpbGw9IiNGQkYxRTYiIG9wYWNpdHk9Ii43OCI+0JrQmNCd0J7QoNCV0JnQotCY0J3QkzwvdGV4dD4KICA8cmVjdCB4PSI0NCIgeT0iNzYiIHdpZHRoPSI1OCIgaGVpZ2h0PSIzIiBmaWxsPSIjRTlDNDZBIi8+CiAgPHRleHQgeD0iNDQiIHk9IjY0MC4wIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIyLjIiIGZpbGw9IiNGQkYxRTYiIG9wYWNpdHk9Ii43Ij7Qo9Cn0JXQkdCd0KvQmSDQpNCY0JvQrNCcIMK3IDIwMjY8L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9IjcxNC4wIiBmb250LWZhbWlseT0iR2VvcmdpYSwgJ1RpbWVzIE5ldyBSb21hbicsIHNlcmlmIiBmb250LXNpemU9IjU4IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjRkJGMUU2IiBsZXR0ZXItc3BhY2luZz0iLTEuMiI+PHRzcGFuIHg9IjQ0IiBkeT0iMC4wIj7QodC10LTRjNC80L7QuSDQstCw0LPQvtC9PC90c3Bhbj48L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9Ijc3NiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjEuOCIgZmlsbD0iI0U5QzQ2QSI+Nzkg0JzQmNCdIMK3IDcsOCAvIDEwPC90ZXh0Pgo8L3N2Zz4=",
+        coverAlt: "Обложка учебного фильма «Седьмой вагон» — седьмой вагон поезда"
+      },
+      {
+        id: 11,
+        title: "Смотритель станции",
+        minutes: 145,
+        rating: 8.5,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLQvNCw0LvQtdC90YzQutCw0Y8g0YHRgtCw0L3RhtC40Y8g0Lgg0YTQvtC90LDRgNGMIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM0EzRjJBIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzVDNjI0MCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZ2xvdyIgY3g9IjUwJSIgY3k9IjI4JSIgcj0iNzIlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRTRDNzdCIiBzdG9wLW9wYWNpdHk9Ii4zMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNFNEM3N0IiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ic2hhZGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNUM2MjQwIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMzQiIHN0b3AtY29sb3I9IiM1QzYyNDAiIHN0b3Atb3BhY2l0eT0iLjc4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzVDNjI0MCIgc3RvcC1vcGFjaXR5PSIuOTYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InRvcHNoYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzNBM0YyQSIgc3RvcC1vcGFjaXR5PSIuNzIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjM0EzRjJBIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2dsb3cpIi8+CiAgCiAgICAgIDxjaXJjbGUgY3g9IjYwIiBjeT0iOTYiIHI9IjIuMiIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iMTEwIiBjeT0iMTUwIiByPSIxLjYiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9IjE3MCIgY3k9IjkyIiByPSIxLjgiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9IjIyOCIgY3k9IjEzMiIgcj0iMS40IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSIzNCIgY3k9IjIxNCIgcj0iMS42IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSIzMTgiIGN5PSIxMDQiIHI9IjEuOCIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iMzY2IiBjeT0iNzgiIHI9IjEuNCIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iNDUyIiBjeT0iMTI0IiByPSIyLjAiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9IjQ5MiIgY3k9IjE5MCIgcj0iMS41IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSI4NiIgY3k9IjMwMCIgcj0iMS4zIiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSI0MzIiIGN5PSIyNTAiIHI9IjEuNiIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iNTAwIiBjeT0iMzIwIiByPSIxLjAiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPgogICAgICA8Y2lyY2xlIGN4PSI0MjAiIGN5PSIxNzAiIHI9IjM4IiBmaWxsPSIjRTRDNzdCIiBvcGFjaXR5PSIuNzUiLz4KICAgICAgPGcgZmlsbD0iIzIyMjYxNiI+CiAgICAgICAgPHJlY3QgeD0iMTQwIiB5PSIzMTAiIHdpZHRoPSIyNjAiIGhlaWdodD0iMTMyIi8+CiAgICAgICAgPHBvbHlnb24gcG9pbnRzPSIxMTgsMzEwIDI3MCwyMjIgNDIyLDMxMCIvPgogICAgICAgIDxyZWN0IHg9IjI2MiIgeT0iMzY2IiB3aWR0aD0iNjIiIGhlaWdodD0iNzYiIHJ4PSI0Ii8+CiAgICAgIDwvZz4KICAgICAgPGcgZmlsbD0iI0U0Qzc3QiI+CiAgICAgICAgPHJlY3QgeD0iMTY2IiB5PSIzNDQiIHdpZHRoPSI0NiIgaGVpZ2h0PSIzOCIgcng9IjQiLz4KICAgICAgICA8cmVjdCB4PSIyMzgiIHk9IjM0NCIgd2lkdGg9IjQ2IiBoZWlnaHQ9IjM4IiByeD0iNCIvPgogICAgICAgIDxyZWN0IHg9IjMyOCIgeT0iMzQ0IiB3aWR0aD0iNDYiIGhlaWdodD0iMzgiIHJ4PSI0Ii8+CiAgICAgIDwvZz4KICAgICAgPGcgc3Ryb2tlPSIjRjdGMERDIiBzdHJva2Utd2lkdGg9IjQiPgogICAgICAgIDxwYXRoIGQ9Ik00NDYgNTQwIFYyMzYiLz48cGF0aCBkPSJNNDMwIDIzNiBINDYyIi8+CiAgICAgIDwvZz4KICAgICAgPGNpcmNsZSBjeD0iNDQ2IiBjeT0iMjIwIiByPSIxNSIgZmlsbD0iI0U0Qzc3QiIvPgogICAgICA8ZyBmaWxsPSIjRTRDNzdCIiBvcGFjaXR5PSIuMTQiPjxjaXJjbGUgY3g9IjQ0NiIgY3k9IjIyMCIgcj0iNTQiLz48L2c+CiAgICAgIDxnIHN0cm9rZT0iI0Y3RjBEQyIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuMyI+PHBhdGggZD0iTTU0IDU0MCBINDg2Ii8+PC9nPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iMTMwIiBmaWxsPSJ1cmwoI3RvcHNoYWRlKSIvPgogIDxyZWN0IHk9IjU0OCIgd2lkdGg9IjU0MCIgaGVpZ2h0PSIyNjIiIGZpbGw9InVybCgjc2hhZGUpIi8+CiAgPHBhdHRlcm4gaWQ9ImRvdHMiIHdpZHRoPSI3IiBoZWlnaHQ9IjciIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiPjxjaXJjbGUgY3g9IjEiIGN5PSIxIiByPSIuNyIgZmlsbD0iIzAwMDAwMCIvPjwvcGF0dGVybj48cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNkb3RzKSIgb3BhY2l0eT0iLjAzNSIvPgogIDx0ZXh0IHg9IjQ0IiB5PSI2MiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjMuNCIgZmlsbD0iI0Y3RjBEQyIgb3BhY2l0eT0iLjc4Ij7QmtCY0J3QntCg0JXQmdCi0JjQndCTPC90ZXh0PgogIDxyZWN0IHg9IjQ0IiB5PSI3NiIgd2lkdGg9IjU4IiBoZWlnaHQ9IjMiIGZpbGw9IiNFNEM3N0IiLz4KICA8dGV4dCB4PSI0NCIgeT0iNTc4LjUiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEuNSIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjIuMiIgZmlsbD0iI0Y3RjBEQyIgb3BhY2l0eT0iLjciPtCj0KfQldCR0J3Qq9CZINCk0JjQm9Cs0JwgwrcgMjAyNjwvdGV4dD4KICA8dGV4dCB4PSI0NCIgeT0iNjUyLjUiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iNTgiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNGN0YwREMiIGxldHRlci1zcGFjaW5nPSItMS4yIj48dHNwYW4geD0iNDQiIGR5PSIwLjAiPtCh0LzQvtGC0YDQuNGC0LXQu9GMPC90c3Bhbj48dHNwYW4geD0iNDQiIGR5PSI2MS41Ij7RgdGC0LDQvdGG0LjQuDwvdHNwYW4+PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI3NzYiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIxLjgiIGZpbGw9IiNFNEM3N0IiPjE0NSDQnNCY0J0gwrcgOCw1IC8gMTA8L3RleHQ+Cjwvc3ZnPg==",
+        coverAlt: "Обложка учебного фильма «Смотритель станции» — маленькая станция и фонарь"
+      },
+      {
+        id: 12,
+        title: "Белый шум",
+        minutes: 108,
+        rating: 7.4,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLRgtC10LvQtdCy0LjQt9C+0YAg0Lgg0L/QvtC70L7RgdGLINC/0L7QvNC10YUiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGNEY0RjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRDhEQUQ1Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJnbG93IiBjeD0iNTAlIiBjeT0iMjglIiByPSI3MiUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMyRTJFMkUiIHN0b3Atb3BhY2l0eT0iLjMwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJFMkUyRSIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJzaGFkZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNEOERBRDUiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii4zNCIgc3RvcC1jb2xvcj0iI0Q4REFENSIgc3RvcC1vcGFjaXR5PSIuNzgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRDhEQUQ1IiBzdG9wLW9wYWNpdHk9Ii45NiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idG9wc2hhZGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRjRGNEYwIiBzdG9wLW9wYWNpdHk9Ii43MiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNEY0RjAiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjYmcpIi8+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjZ2xvdykiLz4KICAKICAgICAgPGcgZmlsbD0iIzI0MjQyNCI+CiAgICAgICAgPHJlY3QgeD0iMTA0IiB5PSIxOTgiIHdpZHRoPSIzMzIiIGhlaWdodD0iMjM2IiByeD0iMTgiLz4KICAgICAgPC9nPgogICAgICA8cmVjdCB4PSIxMjgiIHk9IjIyMiIgd2lkdGg9IjI4NCIgaGVpZ2h0PSIxNzIiIHJ4PSI2IiBmaWxsPSIjRDhEQUQ1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMzggMjUyIGg2MCBsMTAgNCBoNDgiIHN0cm9rZT0iIzFCMUIxQiIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuMzUiLz48cGF0aCBkPSJNMTM4IDI2MSBoOTcgbDEwIDQgaDExIiBzdHJva2U9IiMxQjFCMUIiIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjM1Ii8+PHBhdGggZD0iTTEzOCAyNzAgaDEzNCBsMTAgNCBoLTI2IiBzdHJva2U9IiMxQjFCMUIiIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjM1Ii8+PHBhdGggZD0iTTEzOCAyNzkgaDgxIGwxMCA0IGgyNyIgc3Ryb2tlPSIjMUIxQjFCIiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik0xMzggMjg4IGgxMTggbDEwIDQgaC0xMCIgc3Ryb2tlPSIjMUIxQjFCIiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik0xMzggMjk3IGg2NSBsMTAgNCBoNDMiIHN0cm9rZT0iIzFCMUIxQiIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuMzUiLz48cGF0aCBkPSJNMTM4IDMwNiBoMTAyIGwxMCA0IGg2IiBzdHJva2U9IiMxQjFCMUIiIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjM1Ii8+PHBhdGggZD0iTTEzOCAzMTUgaDEzOSBsMTAgNCBoLTMxIiBzdHJva2U9IiMxQjFCMUIiIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjM1Ii8+PHBhdGggZD0iTTEzOCAzMjQgaDg2IGwxMCA0IGgyMiIgc3Ryb2tlPSIjMUIxQjFCIiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik0xMzggMzMzIGgxMjMgbDEwIDQgaC0xNSIgc3Ryb2tlPSIjMUIxQjFCIiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik0xMzggMzQyIGg3MCBsMTAgNCBoMzgiIHN0cm9rZT0iIzFCMUIxQiIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuMzUiLz48cGF0aCBkPSJNMTM4IDM1MSBoMTA3IGwxMCA0IGgxIiBzdHJva2U9IiMxQjFCMUIiIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjM1Ii8+PHBhdGggZD0iTTEzOCAzNjAgaDE0NCBsMTAgNCBoLTM2IiBzdHJva2U9IiMxQjFCMUIiIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjM1Ii8+PHBhdGggZD0iTTEzOCAzNjkgaDkxIGwxMCA0IGgxNyIgc3Ryb2tlPSIjMUIxQjFCIiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik0xMzggMzc4IGgxMjggbDEwIDQgaC0yMCIgc3Ryb2tlPSIjMUIxQjFCIiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik0xMzggMzg3IGg3NSBsMTAgNCBoMzMiIHN0cm9rZT0iIzFCMUIxQiIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuMzUiLz48cGF0aCBkPSJNMTM4IDM5NiBoMTEyIGwxMCA0IGgtNCIgc3Ryb2tlPSIjMUIxQjFCIiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9Ii4zNSIvPgogICAgICA8ZyBzdHJva2U9IiMyNDI0MjQiIHN0cm9rZS13aWR0aD0iNSIgZmlsbD0ibm9uZSI+PHBhdGggZD0iTTIxNCAxOTggTDE4NiAxNDIiLz48cGF0aCBkPSJNMzI2IDE5OCBMMzU0IDE0MiIvPjwvZz4KICAgICAgPGcgc3Ryb2tlPSIjMUIxQjFCIiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9Ii4zIj48cGF0aCBkPSJNODQgNDcwIEg0NTYiLz48L2c+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSIxMzAiIGZpbGw9InVybCgjdG9wc2hhZGUpIi8+CiAgPHJlY3QgeT0iNTQ4IiB3aWR0aD0iNTQwIiBoZWlnaHQ9IjI2MiIgZmlsbD0idXJsKCNzaGFkZSkiLz4KICA8cGF0dGVybiBpZD0iZG90cyIgd2lkdGg9IjciIGhlaWdodD0iNyIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9Ii43IiBmaWxsPSIjMDAwMDAwIi8+PC9wYXR0ZXJuPjxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2RvdHMpIiBvcGFjaXR5PSIuMDM1Ii8+CiAgPHRleHQgeD0iNDQiIHk9IjYyIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMy40IiBmaWxsPSIjMUIxQjFCIiBvcGFjaXR5PSIuNzgiPtCa0JjQndCe0KDQldCZ0KLQmNCd0JM8L3RleHQ+CiAgPHJlY3QgeD0iNDQiIHk9Ijc2IiB3aWR0aD0iNTgiIGhlaWdodD0iMyIgZmlsbD0iIzJFMkUyRSIvPgogIDx0ZXh0IHg9IjQ0IiB5PSI2NDAuMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMi4yIiBmaWxsPSIjMUIxQjFCIiBvcGFjaXR5PSIuNyI+0KPQp9CV0JHQndCr0Jkg0KTQmNCb0KzQnCDCtyAyMDI2PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI3MTQuMCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsICdUaW1lcyBOZXcgUm9tYW4nLCBzZXJpZiIgZm9udC1zaXplPSI1OCIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFCMUIxQiIgbGV0dGVyLXNwYWNpbmc9Ii0xLjIiPjx0c3BhbiB4PSI0NCIgZHk9IjAuMCI+0JHQtdC70YvQuSDRiNGD0Lw8L3RzcGFuPjwvdGV4dD4KICA8dGV4dCB4PSI0NCIgeT0iNzc2IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMS44IiBmaWxsPSIjMkUyRTJFIj4xMDgg0JzQmNCdIMK3IDcsNCAvIDEwPC90ZXh0Pgo8L3N2Zz4=",
+        coverAlt: "Обложка учебного фильма «Белый шум» — телевизор и полосы помех"
+      },
+      {
+        id: 13,
+        title: "Ветер перемен",
+        minutes: 113,
+        rating: 8.0,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLQvtC00YPQstCw0L3Rh9C40Log0Lgg0L/QvtGA0YvQsiDQstC10YLRgNCwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRENFQkYyIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0E5Q0ZEOSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZ2xvdyIgY3g9IjUwJSIgY3k9IjI4JSIgcj0iNzIlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRDk1RDM5IiBzdG9wLW9wYWNpdHk9Ii4zMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNEOTVEMzkiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ic2hhZGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjQTlDRkQ5IiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMzQiIHN0b3AtY29sb3I9IiNBOUNGRDkiIHN0b3Atb3BhY2l0eT0iLjc4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0E5Q0ZEOSIgc3RvcC1vcGFjaXR5PSIuOTYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InRvcHNoYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0RDRUJGMiIgc3RvcC1vcGFjaXR5PSIuNzIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRENFQkYyIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2dsb3cpIi8+CiAgCiAgICAgIDxnIHN0cm9rZT0iIzFEMkIzMyIgc3Ryb2tlLXdpZHRoPSI0IiBmaWxsPSJub25lIj48cGF0aCBkPSJNMjYwIDU0MCBDMjUyIDQ0MCAyNjggMzYwIDI2MCAyOTIiLz48L2c+CiAgICAgIDxjaXJjbGUgY3g9IjE4Mi4wIiBjeT0iMjkyLjAiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDE4Mi4wIDI5Mi4wIiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjE4My4zIiBjeT0iMjgwLjYiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDE4My4zIDI4MC42IiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjE4Ny4zIiBjeT0iMjY5LjYiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDE4Ny4zIDI2OS42IiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjE5My43IiBjeT0iMjU5LjQiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDE5My43IDI1OS40IiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjIwMi40IiBjeT0iMjUwLjIiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDIwMi40IDI1MC4yIiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjIxMy4wIiBjeT0iMjQyLjUiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDIxMy4wIDI0Mi41IiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjIyNS4yIiBjeT0iMjM2LjUiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDIyNS4yIDIzNi41IiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjIzOC43IiBjeT0iMjMyLjQiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDIzOC43IDIzMi40IiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjI1Mi44IiBjeT0iMjMwLjMiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDI1Mi44IDIzMC4zIiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjI2Ny4yIiBjeT0iMjMwLjMiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDI2Ny4yIDIzMC4zIiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjI4MS4zIiBjeT0iMjMyLjQiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDI4MS4zIDIzMi40IiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjI5NC44IiBjeT0iMjM2LjUiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDI5NC44IDIzNi41IiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjMwNy4wIiBjeT0iMjQyLjUiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDMwNy4wIDI0Mi41IiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjMxNy42IiBjeT0iMjUwLjIiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDMxNy42IDI1MC4yIiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjMyNi4zIiBjeT0iMjU5LjQiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDMyNi4zIDI1OS40IiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjMzMi43IiBjeT0iMjY5LjYiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDMzMi43IDI2OS42IiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjMzNi43IiBjeT0iMjgwLjYiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDMzNi43IDI4MC42IiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPjxjaXJjbGUgY3g9IjMzOC4wIiBjeT0iMjkyLjAiIHI9IjQiIGZpbGw9IiMxRDJCMzMiIG9wYWNpdHk9Ii44Ii8+PHBhdGggZD0iTTI2MCAyOTIgTDMzOC4wIDI5Mi4wIiBzdHJva2U9IiMxRDJCMzMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNCIvPgogICAgICA8ZyBzdHJva2U9IiNEOTVEMzkiIHN0cm9rZS13aWR0aD0iMyIgZmlsbD0ibm9uZSIgb3BhY2l0eT0iLjY1IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgICAgIDxwYXRoIGQ9Ik0zMzggMjUwIEM0MDAgMjMwIDQzMCAyNzQgNTAwIDI1MCIvPgogICAgICAgIDxwYXRoIGQ9Ik0zMzAgMzAwIEMzOTYgMjgwIDQzNiAzMjAgNTA2IDI5OCIvPgogICAgICAgIDxwYXRoIGQ9Ik0zNDggMjAwIEM0MDQgMTgyIDQ0MiAyMTQgNTAwIDE5NiIvPgogICAgICA8L2c+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSIxMzAiIGZpbGw9InVybCgjdG9wc2hhZGUpIi8+CiAgPHJlY3QgeT0iNTQ4IiB3aWR0aD0iNTQwIiBoZWlnaHQ9IjI2MiIgZmlsbD0idXJsKCNzaGFkZSkiLz4KICA8cGF0dGVybiBpZD0iZG90cyIgd2lkdGg9IjciIGhlaWdodD0iNyIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9Ii43IiBmaWxsPSIjMDAwMDAwIi8+PC9wYXR0ZXJuPjxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2RvdHMpIiBvcGFjaXR5PSIuMDM1Ii8+CiAgPHRleHQgeD0iNDQiIHk9IjYyIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMy40IiBmaWxsPSIjMUQyQjMzIiBvcGFjaXR5PSIuNzgiPtCa0JjQndCe0KDQldCZ0KLQmNCd0JM8L3RleHQ+CiAgPHJlY3QgeD0iNDQiIHk9Ijc2IiB3aWR0aD0iNTgiIGhlaWdodD0iMyIgZmlsbD0iI0Q5NUQzOSIvPgogIDx0ZXh0IHg9IjQ0IiB5PSI2NDAuMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMi4yIiBmaWxsPSIjMUQyQjMzIiBvcGFjaXR5PSIuNyI+0KPQp9CV0JHQndCr0Jkg0KTQmNCb0KzQnCDCtyAyMDI2PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI3MTQuMCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsICdUaW1lcyBOZXcgUm9tYW4nLCBzZXJpZiIgZm9udC1zaXplPSI1OCIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFEMkIzMyIgbGV0dGVyLXNwYWNpbmc9Ii0xLjIiPjx0c3BhbiB4PSI0NCIgZHk9IjAuMCI+0JLQtdGC0LXRgCDQv9C10YDQtdC80LXQvTwvdHNwYW4+PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI3NzYiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIxLjgiIGZpbGw9IiNEOTVEMzkiPjExMyDQnNCY0J0gwrcgOCwwIC8gMTA8L3RleHQ+Cjwvc3ZnPg==",
+        coverAlt: "Обложка учебного фильма «Ветер перемен» — одуванчик и порыв ветра"
+      },
+      {
+        id: 14,
+        title: "Остров забытых слов",
+        minutes: 156,
+        rating: 8.8,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLQvtGB0YLRgNC+0LIsINC80L7RgNC1INC4INC/0YLQuNGG0YsiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNzMyNEEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMkU1Qzc4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJnbG93IiBjeD0iNTAlIiBjeT0iMjglIiByPSI3MiUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGNEQ1OEQiIHN0b3Atb3BhY2l0eT0iLjMwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0Y0RDU4RCIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJzaGFkZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMyRTVDNzgiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii4zNCIgc3RvcC1jb2xvcj0iIzJFNUM3OCIgc3RvcC1vcGFjaXR5PSIuNzgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMkU1Qzc4IiBzdG9wLW9wYWNpdHk9Ii45NiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idG9wc2hhZGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMTczMjRBIiBzdG9wLW9wYWNpdHk9Ii43MiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxNzMyNEEiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjYmcpIi8+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjZ2xvdykiLz4KICAKICAgICAgPGNpcmNsZSBjeD0iNDAwIiBjeT0iMTY2IiByPSI1MiIgZmlsbD0iI0Y0RDU4RCIgb3BhY2l0eT0iLjg1Ii8+CiAgICAgIDxyZWN0IHg9IjAiIHk9IjQxNiIgd2lkdGg9IjU0MCIgaGVpZ2h0PSIxMjQiIGZpbGw9IiMwQzFEMkIiIG9wYWNpdHk9Ii41NSIvPgogICAgICA8cGF0aCBkPSJNMTA4IDQ3MCBRMTkwIDM2NiAyOTIgNDMwIFEzNTYgNDY4IDQzMCA0NzAgWiIgZmlsbD0iIzBDMUQyQiIvPgogICAgICA8ZyBmaWxsPSIjMEMxRDJCIj4KICAgICAgICA8cmVjdCB4PSIyMzgiIHk9IjM3NCIgd2lkdGg9IjgiIGhlaWdodD0iNTgiLz4KICAgICAgICA8cGF0aCBkPSJNMjQyIDM4MiBxLTQ0IC0zMCAtNjAgLTQgcTM0IC0yIDYwIDE4Ii8+CiAgICAgICAgPHBhdGggZD0iTTI0MiAzOTIgcTQ0IC0zNCA2NCAtOCBxLTM4IC00IC02NCAyMCIvPgogICAgICA8L2c+CiAgICAgIDxnIHN0cm9rZT0iI0Y0RDU4RCIgc3Ryb2tlLXdpZHRoPSIyIiBmaWxsPSJub25lIiBvcGFjaXR5PSIuNSI+CiAgICAgICAgPHBhdGggZD0iTTQwIDQ5MCBxMzAgLTEwIDYwIDAgdDYwIDAgdDYwIDAgdDYwIDAgdDYwIDAgdDYwIDAgdDYwIDAiLz4KICAgICAgICA8cGF0aCBkPSJNMjQgNTIyIHEzMCAtMTAgNjAgMCB0NjAgMCB0NjAgMCB0NjAgMCB0NjAgMCB0NjAgMCB0NjAgMCIvPgogICAgICA8L2c+CiAgICAgIDxnIHN0cm9rZT0iI0Y3RjFFMyIgc3Ryb2tlLXdpZHRoPSIyLjUiIGZpbGw9Im5vbmUiIG9wYWNpdHk9Ii43NSI+CiAgICAgICAgPHBhdGggZD0iTTExMCAyMDYgcTEyIC0xMiAyNCAwIHExMiAtMTIgMjQgMCIvPgogICAgICAgIDxwYXRoIGQ9Ik0xNTggMjM4IHE5IC05IDE4IDAgcTkgLTkgMTggMCIvPgogICAgICA8L2c+CiAgICAgIDxwYXRoIGQ9Ik00NjggNTE0IGw0NiAwIGwtMTAgMTQgbC0yNiAwIHoiIGZpbGw9IiNGN0YxRTMiIG9wYWNpdHk9Ii44Ii8+CiAgICAgIDxwYXRoIGQ9Ik00OTEgNDY4IHY0NiIgc3Ryb2tlPSIjRjdGMUUzIiBzdHJva2Utd2lkdGg9IjQiLz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjEzMCIgZmlsbD0idXJsKCN0b3BzaGFkZSkiLz4KICA8cmVjdCB5PSI1NDgiIHdpZHRoPSI1NDAiIGhlaWdodD0iMjYyIiBmaWxsPSJ1cmwoI3NoYWRlKSIvPgogIDxwYXR0ZXJuIGlkPSJkb3RzIiB3aWR0aD0iNyIgaGVpZ2h0PSI3IiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48Y2lyY2xlIGN4PSIxIiBjeT0iMSIgcj0iLjciIGZpbGw9IiMwMDAwMDAiLz48L3BhdHRlcm4+PHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjZG90cykiIG9wYWNpdHk9Ii4wMzUiLz4KICA8dGV4dCB4PSI0NCIgeT0iNjIiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIzLjQiIGZpbGw9IiNGN0YxRTMiIG9wYWNpdHk9Ii43OCI+0JrQmNCd0J7QoNCV0JnQotCY0J3QkzwvdGV4dD4KICA8cmVjdCB4PSI0NCIgeT0iNzYiIHdpZHRoPSI1OCIgaGVpZ2h0PSIzIiBmaWxsPSIjRjRENThEIi8+CiAgPHRleHQgeD0iNDQiIHk9IjU3OC41IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIyLjIiIGZpbGw9IiNGN0YxRTMiIG9wYWNpdHk9Ii43Ij7Qo9Cn0JXQkdCd0KvQmSDQpNCY0JvQrNCcIMK3IDIwMjY8L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9IjY1Mi41IiBmb250LWZhbWlseT0iR2VvcmdpYSwgJ1RpbWVzIE5ldyBSb21hbicsIHNlcmlmIiBmb250LXNpemU9IjU4IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjRjdGMUUzIiBsZXR0ZXItc3BhY2luZz0iLTEuMiI+PHRzcGFuIHg9IjQ0IiBkeT0iMC4wIj7QntGB0YLRgNC+0LI8L3RzcGFuPjx0c3BhbiB4PSI0NCIgZHk9IjYxLjUiPtC30LDQsdGL0YLRi9GFINGB0LvQvtCyPC90c3Bhbj48L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9Ijc3NiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjEuOCIgZmlsbD0iI0Y0RDU4RCI+MTU2INCc0JjQnSDCtyA4LDggLyAxMDwvdGV4dD4KPC9zdmc+",
+        coverAlt: "Обложка учебного фильма «Остров забытых слов» — остров, море и птицы"
+      },
+      {
+        id: 15,
+        title: "Полдень на вокзале",
+        minutes: 84,
+        rating: 7.7,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLQstC+0LrQt9Cw0LvRjNC90YvQtSDRh9Cw0YHRiyDQuCDQv9C+0LvRg9C00LXQvdC90L7QtSDRgdC+0LvQvdGG0LUiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGNkVBRDQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRTNDODlGIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJnbG93IiBjeD0iNTAlIiBjeT0iMjglIiByPSI3MiUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNDMjVCMzIiIHN0b3Atb3BhY2l0eT0iLjMwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0MyNUIzMiIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJzaGFkZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNFM0M4OUYiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii4zNCIgc3RvcC1jb2xvcj0iI0UzQzg5RiIgc3RvcC1vcGFjaXR5PSIuNzgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRTNDODlGIiBzdG9wLW9wYWNpdHk9Ii45NiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idG9wc2hhZGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRjZFQUQ0IiBzdG9wLW9wYWNpdHk9Ii43MiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNkVBRDQiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjYmcpIi8+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjZ2xvdykiLz4KICAKICAgICAgPGNpcmNsZSBjeD0iMjcwIiBjeT0iMzAwIiByPSIxMTIiIGZpbGw9IiNFM0M4OUYiIG9wYWNpdHk9Ii41NSIvPgogICAgICA8Y2lyY2xlIGN4PSIyNzAiIGN5PSIzMDAiIHI9IjExMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOEUzRTIyIiBzdHJva2Utd2lkdGg9IjEwIi8+CiAgICAgIDxwYXRoIGQ9Ik0yNzAuMCAyMDguMCBMMjcwLjAgMTk2LjAiIHN0cm9rZT0iIzhFM0UyMiIgc3Ryb2tlLXdpZHRoPSI0IiBvcGFjaXR5PSIuNjUiLz48cGF0aCBkPSJNMzE2LjAgMjIwLjMgTDMyMi4wIDIwOS45IiBzdHJva2U9IiM4RTNFMjIiIHN0cm9rZS13aWR0aD0iNCIgb3BhY2l0eT0iLjY1Ii8+PHBhdGggZD0iTTM0OS43IDI1NC4wIEwzNjAuMSAyNDguMCIgc3Ryb2tlPSIjOEUzRTIyIiBzdHJva2Utd2lkdGg9IjQiIG9wYWNpdHk9Ii42NSIvPjxwYXRoIGQ9Ik0zNjIuMCAzMDAuMCBMMzc0LjAgMzAwLjAiIHN0cm9rZT0iIzhFM0UyMiIgc3Ryb2tlLXdpZHRoPSI0IiBvcGFjaXR5PSIuNjUiLz48cGF0aCBkPSJNMzQ5LjcgMzQ2LjAgTDM2MC4xIDM1Mi4wIiBzdHJva2U9IiM4RTNFMjIiIHN0cm9rZS13aWR0aD0iNCIgb3BhY2l0eT0iLjY1Ii8+PHBhdGggZD0iTTMxNi4wIDM3OS43IEwzMjIuMCAzOTAuMSIgc3Ryb2tlPSIjOEUzRTIyIiBzdHJva2Utd2lkdGg9IjQiIG9wYWNpdHk9Ii42NSIvPjxwYXRoIGQ9Ik0yNzAuMCAzOTIuMCBMMjcwLjAgNDA0LjAiIHN0cm9rZT0iIzhFM0UyMiIgc3Ryb2tlLXdpZHRoPSI0IiBvcGFjaXR5PSIuNjUiLz48cGF0aCBkPSJNMjI0LjAgMzc5LjcgTDIxOC4wIDM5MC4xIiBzdHJva2U9IiM4RTNFMjIiIHN0cm9rZS13aWR0aD0iNCIgb3BhY2l0eT0iLjY1Ii8+PHBhdGggZD0iTTE5MC4zIDM0Ni4wIEwxNzkuOSAzNTIuMCIgc3Ryb2tlPSIjOEUzRTIyIiBzdHJva2Utd2lkdGg9IjQiIG9wYWNpdHk9Ii42NSIvPjxwYXRoIGQ9Ik0xNzguMCAzMDAuMCBMMTY2LjAgMzAwLjAiIHN0cm9rZT0iIzhFM0UyMiIgc3Ryb2tlLXdpZHRoPSI0IiBvcGFjaXR5PSIuNjUiLz48cGF0aCBkPSJNMTkwLjMgMjU0LjAgTDE3OS45IDI0OC4wIiBzdHJva2U9IiM4RTNFMjIiIHN0cm9rZS13aWR0aD0iNCIgb3BhY2l0eT0iLjY1Ii8+PHBhdGggZD0iTTIyNC4wIDIyMC4zIEwyMTguMCAyMDkuOSIgc3Ryb2tlPSIjOEUzRTIyIiBzdHJva2Utd2lkdGg9IjQiIG9wYWNpdHk9Ii42NSIvPgogICAgICA8ZyBzdHJva2U9IiM4RTNFMjIiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgICAgICA8cGF0aCBkPSJNMjcwIDMwMCBWMjE0Ii8+PHBhdGggZD0iTTI3MCAzMDAgSDMzNiIvPgogICAgICA8L2c+CiAgICAgIDxjaXJjbGUgY3g9IjI3MCIgY3k9IjMwMCIgcj0iMTAiIGZpbGw9IiM4RTNFMjIiLz4KICAgICAgPGcgc3Ryb2tlPSIjOEUzRTIyIiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9Ii4yNSI+PHBhdGggZD0iTTQwIDQ4NiBINTAwIi8+PC9nPgogICAgICA8ZyBmaWxsPSIjQzI1QjMyIiBvcGFjaXR5PSIuMiI+PGNpcmNsZSBjeD0iMjcwIiBjeT0iMzAwIiByPSIxNDAiLz48L2c+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSIxMzAiIGZpbGw9InVybCgjdG9wc2hhZGUpIi8+CiAgPHJlY3QgeT0iNTQ4IiB3aWR0aD0iNTQwIiBoZWlnaHQ9IjI2MiIgZmlsbD0idXJsKCNzaGFkZSkiLz4KICA8cGF0dGVybiBpZD0iZG90cyIgd2lkdGg9IjciIGhlaWdodD0iNyIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9Ii43IiBmaWxsPSIjMDAwMDAwIi8+PC9wYXR0ZXJuPjxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2RvdHMpIiBvcGFjaXR5PSIuMDM1Ii8+CiAgPHRleHQgeD0iNDQiIHk9IjYyIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMy40IiBmaWxsPSIjMkQyNDFCIiBvcGFjaXR5PSIuNzgiPtCa0JjQndCe0KDQldCZ0KLQmNCd0JM8L3RleHQ+CiAgPHJlY3QgeD0iNDQiIHk9Ijc2IiB3aWR0aD0iNTgiIGhlaWdodD0iMyIgZmlsbD0iI0MyNUIzMiIvPgogIDx0ZXh0IHg9IjQ0IiB5PSI1NzguNSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMi4yIiBmaWxsPSIjMkQyNDFCIiBvcGFjaXR5PSIuNyI+0KPQp9CV0JHQndCr0Jkg0KTQmNCb0KzQnCDCtyAyMDI2PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI2NTIuNSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsICdUaW1lcyBOZXcgUm9tYW4nLCBzZXJpZiIgZm9udC1zaXplPSI1OCIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzJEMjQxQiIgbGV0dGVyLXNwYWNpbmc9Ii0xLjIiPjx0c3BhbiB4PSI0NCIgZHk9IjAuMCI+0J/QvtC70LTQtdC90Ywg0L3QsDwvdHNwYW4+PHRzcGFuIHg9IjQ0IiBkeT0iNjEuNSI+0LLQvtC60LfQsNC70LU8L3RzcGFuPjwvdGV4dD4KICA8dGV4dCB4PSI0NCIgeT0iNzc2IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMS44IiBmaWxsPSIjQzI1QjMyIj44NCDQnNCY0J0gwrcgNyw3IC8gMTA8L3RleHQ+Cjwvc3ZnPg==",
+        coverAlt: "Обложка учебного фильма «Полдень на вокзале» — вокзальные часы и полуденное солнце"
+      },
+      {
+        id: 16,
+        title: "Карта звёздного неба",
+        minutes: 137,
+        rating: 8.7,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLRgdC+0LfQstC10LfQtNC40LUg0L3QsCDQvdC+0YfQvdC+0Lwg0L3QtdCx0LUiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxQjIxNDAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMzQzQzZCIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJnbG93IiBjeD0iNTAlIiBjeT0iMjglIiByPSI3MiUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGMkM4NzkiIHN0b3Atb3BhY2l0eT0iLjMwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0YyQzg3OSIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJzaGFkZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzNDNDNkIiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii4zNCIgc3RvcC1jb2xvcj0iIzM0M0M2QiIgc3RvcC1vcGFjaXR5PSIuNzgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMzQzQzZCIiBzdG9wLW9wYWNpdHk9Ii45NiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idG9wc2hhZGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMUIyMTQwIiBzdG9wLW9wYWNpdHk9Ii43MiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxQjIxNDAiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjYmcpIi8+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjZ2xvdykiLz4KICAKICAgICAgPGNpcmNsZSBjeD0iNjAiIGN5PSI5NiIgcj0iMi4yIiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSIxMTAiIGN5PSIxNTAiIHI9IjEuNiIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iMTcwIiBjeT0iOTIiIHI9IjEuOCIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iMjI4IiBjeT0iMTMyIiByPSIxLjQiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9IjM0IiBjeT0iMjE0IiByPSIxLjYiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9IjMxOCIgY3k9IjEwNCIgcj0iMS44IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSIzNjYiIGN5PSI3OCIgcj0iMS40IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSI0NTIiIGN5PSIxMjQiIHI9IjIuMCIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iNDkyIiBjeT0iMTkwIiByPSIxLjUiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9Ijg2IiBjeT0iMzAwIiByPSIxLjMiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9Ii41NSIvPjxjaXJjbGUgY3g9IjQzMiIgY3k9IjI1MCIgcj0iMS42IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSI1MDAiIGN5PSIzMjAiIHI9IjEuMCIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iLjU1Ii8+CiAgICAgIDxjaXJjbGUgY3g9IjI3MCIgY3k9IjMxMCIgcj0iMTkyIiBmaWxsPSJub25lIiBzdHJva2U9IiNGMkM4NzkiIHN0cm9rZS13aWR0aD0iMS41IiBvcGFjaXR5PSIuMjIiLz4KICAgICAgPHBhdGggZD0iTTkyIDI1MCBMMTU4IDE5MCIgc3Ryb2tlPSIjRjJDODc5IiBzdHJva2Utd2lkdGg9IjIuMiIgb3BhY2l0eT0iLjc1Ii8+PHBhdGggZD0iTTE1OCAxOTAgTDIzMiAyMjQiIHN0cm9rZT0iI0YyQzg3OSIgc3Ryb2tlLXdpZHRoPSIyLjIiIG9wYWNpdHk9Ii43NSIvPjxwYXRoIGQ9Ik0yMzIgMjI0IEwyODYgMTU4IiBzdHJva2U9IiNGMkM4NzkiIHN0cm9rZS13aWR0aD0iMi4yIiBvcGFjaXR5PSIuNzUiLz48cGF0aCBkPSJNMjg2IDE1OCBMMzUyIDIxMCIgc3Ryb2tlPSIjRjJDODc5IiBzdHJva2Utd2lkdGg9IjIuMiIgb3BhY2l0eT0iLjc1Ii8+PHBhdGggZD0iTTM1MiAyMTAgTDQyNCAxNzYiIHN0cm9rZT0iI0YyQzg3OSIgc3Ryb2tlLXdpZHRoPSIyLjIiIG9wYWNpdHk9Ii43NSIvPjxwYXRoIGQ9Ik00MjQgMTc2IEw0NzAgMjY0IiBzdHJva2U9IiNGMkM4NzkiIHN0cm9rZS13aWR0aD0iMi4yIiBvcGFjaXR5PSIuNzUiLz48cGF0aCBkPSJNNDcwIDI2NCBMMzkwIDMwMCIgc3Ryb2tlPSIjRjJDODc5IiBzdHJva2Utd2lkdGg9IjIuMiIgb3BhY2l0eT0iLjc1Ii8+PHBhdGggZD0iTTM5MCAzMDAgTDMwMCAyODYiIHN0cm9rZT0iI0YyQzg3OSIgc3Ryb2tlLXdpZHRoPSIyLjIiIG9wYWNpdHk9Ii43NSIvPjxjaXJjbGUgY3g9IjkyIiBjeT0iMjUwIiByPSI2IiBmaWxsPSIjRjdGMkU1Ii8+PGNpcmNsZSBjeD0iMTU4IiBjeT0iMTkwIiByPSI2IiBmaWxsPSIjRjdGMkU1Ii8+PGNpcmNsZSBjeD0iMjMyIiBjeT0iMjI0IiByPSI2IiBmaWxsPSIjRjdGMkU1Ii8+PGNpcmNsZSBjeD0iMjg2IiBjeT0iMTU4IiByPSI2IiBmaWxsPSIjRjdGMkU1Ii8+PGNpcmNsZSBjeD0iMzUyIiBjeT0iMjEwIiByPSI2IiBmaWxsPSIjRjdGMkU1Ii8+PGNpcmNsZSBjeD0iNDI0IiBjeT0iMTc2IiByPSI2IiBmaWxsPSIjRjdGMkU1Ii8+PGNpcmNsZSBjeD0iNDcwIiBjeT0iMjY0IiByPSI2IiBmaWxsPSIjRjdGMkU1Ii8+PGNpcmNsZSBjeD0iMzkwIiBjeT0iMzAwIiByPSI2IiBmaWxsPSIjRjdGMkU1Ii8+PGNpcmNsZSBjeD0iMzAwIiBjeT0iMjg2IiByPSI2IiBmaWxsPSIjRjdGMkU1Ii8+CiAgICAgIDxjaXJjbGUgY3g9IjE1OCIgY3k9IjE5MCIgcj0iMTIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0YyQzg3OSIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICAgIDxwYXRoIGQ9Ik02MCAzNzAgbDM0IC0xMiIgc3Ryb2tlPSIjRjdGMkU1IiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9Ii41Ii8+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSIxMzAiIGZpbGw9InVybCgjdG9wc2hhZGUpIi8+CiAgPHJlY3QgeT0iNTQ4IiB3aWR0aD0iNTQwIiBoZWlnaHQ9IjI2MiIgZmlsbD0idXJsKCNzaGFkZSkiLz4KICA8cGF0dGVybiBpZD0iZG90cyIgd2lkdGg9IjciIGhlaWdodD0iNyIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9Ii43IiBmaWxsPSIjMDAwMDAwIi8+PC9wYXR0ZXJuPjxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2RvdHMpIiBvcGFjaXR5PSIuMDM1Ii8+CiAgPHRleHQgeD0iNDQiIHk9IjYyIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMy40IiBmaWxsPSIjRjdGMkU1IiBvcGFjaXR5PSIuNzgiPtCa0JjQndCe0KDQldCZ0KLQmNCd0JM8L3RleHQ+CiAgPHJlY3QgeD0iNDQiIHk9Ijc2IiB3aWR0aD0iNTgiIGhlaWdodD0iMyIgZmlsbD0iI0YyQzg3OSIvPgogIDx0ZXh0IHg9IjQ0IiB5PSI1MTcuMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMi4yIiBmaWxsPSIjRjdGMkU1IiBvcGFjaXR5PSIuNyI+0KPQp9CV0JHQndCr0Jkg0KTQmNCb0KzQnCDCtyAyMDI2PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI1OTEuMCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsICdUaW1lcyBOZXcgUm9tYW4nLCBzZXJpZiIgZm9udC1zaXplPSI1OCIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI0Y3RjJFNSIgbGV0dGVyLXNwYWNpbmc9Ii0xLjIiPjx0c3BhbiB4PSI0NCIgZHk9IjAuMCI+0JrQsNGA0YLQsDwvdHNwYW4+PHRzcGFuIHg9IjQ0IiBkeT0iNjEuNSI+0LfQstGR0LfQtNC90L7Qs9C+PC90c3Bhbj48dHNwYW4geD0iNDQiIGR5PSI2MS41Ij7QvdC10LHQsDwvdHNwYW4+PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI3NzYiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIxLjgiIGZpbGw9IiNGMkM4NzkiPjEzNyDQnNCY0J0gwrcgOCw3IC8gMTA8L3RleHQ+Cjwvc3ZnPg==",
+        coverAlt: "Обложка учебного фильма «Карта звёздного неба» — созвездие на ночном небе"
+      },
+      {
+        id: 17,
+        title: "Через три моста",
+        minutes: 99,
+        rating: 8.4,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLRgtGA0Lgg0LzQvtGB0YLQsCDRh9C10YDQtdC3INCy0L7QtNGDIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjREVFOEVGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0FGQzZENCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZ2xvdyIgY3g9IjUwJSIgY3k9IjI4JSIgcj0iNzIlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjQjIzQTJFIiBzdG9wLW9wYWNpdHk9Ii4zMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNCMjNBMkUiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ic2hhZGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjQUZDNkQ0IiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMzQiIHN0b3AtY29sb3I9IiNBRkM2RDQiIHN0b3Atb3BhY2l0eT0iLjc4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0FGQzZENCIgc3RvcC1vcGFjaXR5PSIuOTYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InRvcHNoYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0RFRThFRiIgc3RvcC1vcGFjaXR5PSIuNzIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjREVFOEVGIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2dsb3cpIi8+CiAgCiAgICAgIDxnIHN0cm9rZT0iIzJCNEE1QyIgc3Ryb2tlLXdpZHRoPSIxMSIgZmlsbD0ibm9uZSI+CiAgICAgICAgPHBhdGggZD0iTTMwIDQ0MiBRMTUwIDMwMCAyNzAgNDQyIi8+PHBhdGggZD0iTTI3MCA0NDIgUTM5MCAzMDAgNTEwIDQ0MiIvPgogICAgICAgIDxwYXRoIGQ9Ik05NiA0ODYgUTI3MCAzNzIgNDQ0IDQ4NiIvPgogICAgICA8L2c+CiAgICAgIDxnIHN0cm9rZT0iIzJCNEE1QyIgc3Ryb2tlLXdpZHRoPSI1IiBvcGFjaXR5PSIuNTUiPgogICAgICAgIDxwYXRoIGQ9Ik0xMzIgNDAyIFY0OTIiLz48cGF0aCBkPSJNMjEwIDM1NiBWNDkyIi8+PHBhdGggZD0iTTMzMCAzNTYgVjQ5MiIvPjxwYXRoIGQ9Ik00MDggNDAyIFY0OTIiLz4KICAgICAgPC9nPgogICAgICA8cmVjdCB4PSIwIiB5PSI0OTIiIHdpZHRoPSI1NDAiIGhlaWdodD0iNjAiIGZpbGw9IiMyQjRBNUMiIG9wYWNpdHk9Ii4xOCIvPgogICAgICA8ZyBzdHJva2U9IiNCMjNBMkUiIHN0cm9rZS13aWR0aD0iMi41IiBvcGFjaXR5PSIuNTUiPgogICAgICAgIDxwYXRoIGQ9Ik0yNCA1MTYgcTI4IC0xMCA1NiAwIHQ1NiAwIHQ1NiAwIHQ1NiAwIHQ1NiAwIHQ1NiAwIHQ1NiAwIHQ1NiAwIi8+CiAgICAgICAgPHBhdGggZD0iTTI0IDU0NiBxMjggLTEwIDU2IDAgdDU2IDAgdDU2IDAgdDU2IDAgdDU2IDAgdDU2IDAgdDU2IDAgdDU2IDAiLz4KICAgICAgPC9nPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iMTMwIiBmaWxsPSJ1cmwoI3RvcHNoYWRlKSIvPgogIDxyZWN0IHk9IjU0OCIgd2lkdGg9IjU0MCIgaGVpZ2h0PSIyNjIiIGZpbGw9InVybCgjc2hhZGUpIi8+CiAgPHBhdHRlcm4gaWQ9ImRvdHMiIHdpZHRoPSI3IiBoZWlnaHQ9IjciIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiPjxjaXJjbGUgY3g9IjEiIGN5PSIxIiByPSIuNyIgZmlsbD0iIzAwMDAwMCIvPjwvcGF0dGVybj48cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNkb3RzKSIgb3BhY2l0eT0iLjAzNSIvPgogIDx0ZXh0IHg9IjQ0IiB5PSI2MiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjMuNCIgZmlsbD0iIzE3MjgzMyIgb3BhY2l0eT0iLjc4Ij7QmtCY0J3QntCg0JXQmdCi0JjQndCTPC90ZXh0PgogIDxyZWN0IHg9IjQ0IiB5PSI3NiIgd2lkdGg9IjU4IiBoZWlnaHQ9IjMiIGZpbGw9IiNCMjNBMkUiLz4KICA8dGV4dCB4PSI0NCIgeT0iNTc4LjUiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEuNSIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjIuMiIgZmlsbD0iIzE3MjgzMyIgb3BhY2l0eT0iLjciPtCj0KfQldCR0J3Qq9CZINCk0JjQm9Cs0JwgwrcgMjAyNjwvdGV4dD4KICA8dGV4dCB4PSI0NCIgeT0iNjUyLjUiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iNTgiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxNzI4MzMiIGxldHRlci1zcGFjaW5nPSItMS4yIj48dHNwYW4geD0iNDQiIGR5PSIwLjAiPtCn0LXRgNC10Lcg0YLRgNC4PC90c3Bhbj48dHNwYW4geD0iNDQiIGR5PSI2MS41Ij7QvNC+0YHRgtCwPC90c3Bhbj48L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9Ijc3NiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjEuOCIgZmlsbD0iI0IyM0EyRSI+OTkg0JzQmNCdIMK3IDgsNCAvIDEwPC90ZXh0Pgo8L3N2Zz4=",
+        coverAlt: "Обложка учебного фильма «Через три моста» — три моста через воду"
+      },
+      {
+        id: 18,
+        title: "Ночь перед экзаменом",
+        minutes: 76,
+        rating: 7.5,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLQvdCw0YHRgtC+0LvRjNC90LDRjyDQu9Cw0LzQv9CwINC4INC30LDQv9C40YHQuCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzJBMjIzMyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM0NjNBNTUiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9Imdsb3ciIGN4PSI1MCUiIGN5PSIyOCUiIHI9IjcyJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0Y0Qjg2MCIgc3RvcC1vcGFjaXR5PSIuMzAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRjRCODYwIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNoYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzQ2M0E1NSIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjM0IiBzdG9wLWNvbG9yPSIjNDYzQTU1IiBzdG9wLW9wYWNpdHk9Ii43OCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM0NjNBNTUiIHN0b3Atb3BhY2l0eT0iLjk2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ0b3BzaGFkZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMyQTIyMzMiIHN0b3Atb3BhY2l0eT0iLjcyIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJBMjIzMyIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNiZykiLz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNnbG93KSIvPgogIAogICAgICA8cG9seWdvbiBwb2ludHM9IjI3MCwzMjIgMTUwLDU0MCAzOTAsNTQwIiBmaWxsPSIjRjRCODYwIiBvcGFjaXR5PSIuMTYiLz4KICAgICAgPGcgc3Ryb2tlPSIjRjhGMUU3IiBzdHJva2Utd2lkdGg9IjYiIGZpbGw9Im5vbmUiPgogICAgICAgIDxwYXRoIGQ9Ik05OCA1NDAgSDMzMCIvPjxwYXRoIGQ9Ik0xMjQgNTQwIFYzMzAiLz48cGF0aCBkPSJNMTI0IDMzMCBIMjQ0Ii8+CiAgICAgIDwvZz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSIyMTQsMzAwIDI3NCwzMDAgMjk2LDM1NiAxOTIsMzU2IiBmaWxsPSIjMTcxMTFFIi8+CiAgICAgIDxjaXJjbGUgY3g9IjI0NCIgY3k9IjMzMCIgcj0iMTMiIGZpbGw9IiNGNEI4NjAiLz4KICAgICAgPGcgZmlsbD0iIzQ2M0E1NSIgb3BhY2l0eT0iLjkiPgogICAgICAgIDxyZWN0IHg9IjMzMCIgeT0iNDU2IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjE2IiByeD0iMyIvPgogICAgICAgIDxyZWN0IHg9IjM1MiIgeT0iNDMwIiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjE2IiByeD0iMyIvPgogICAgICAgIDxyZWN0IHg9IjMxNiIgeT0iNDgyIiB3aWR0aD0iMTUwIiBoZWlnaHQ9IjE2IiByeD0iMyIvPgogICAgICA8L2c+CiAgICAgIDxnIHN0cm9rZT0iI0Y0Qjg2MCIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuNCI+PHBhdGggZD0iTTE4MCA0NzYgSDMwMCIvPjxwYXRoIGQ9Ik0xOTYgNTA0IEgzMjAiLz48L2c+CiAgPHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSIxMzAiIGZpbGw9InVybCgjdG9wc2hhZGUpIi8+CiAgPHJlY3QgeT0iNTQ4IiB3aWR0aD0iNTQwIiBoZWlnaHQ9IjI2MiIgZmlsbD0idXJsKCNzaGFkZSkiLz4KICA8cGF0dGVybiBpZD0iZG90cyIgd2lkdGg9IjciIGhlaWdodD0iNyIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9Ii43IiBmaWxsPSIjMDAwMDAwIi8+PC9wYXR0ZXJuPjxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2RvdHMpIiBvcGFjaXR5PSIuMDM1Ii8+CiAgPHRleHQgeD0iNDQiIHk9IjYyIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMy40IiBmaWxsPSIjRjhGMUU3IiBvcGFjaXR5PSIuNzgiPtCa0JjQndCe0KDQldCZ0KLQmNCd0JM8L3RleHQ+CiAgPHJlY3QgeD0iNDQiIHk9Ijc2IiB3aWR0aD0iNTgiIGhlaWdodD0iMyIgZmlsbD0iI0Y0Qjg2MCIvPgogIDx0ZXh0IHg9IjQ0IiB5PSI1NzguNSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMi4yIiBmaWxsPSIjRjhGMUU3IiBvcGFjaXR5PSIuNyI+0KPQp9CV0JHQndCr0Jkg0KTQmNCb0KzQnCDCtyAyMDI2PC90ZXh0PgogIDx0ZXh0IHg9IjQ0IiB5PSI2NTIuNSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsICdUaW1lcyBOZXcgUm9tYW4nLCBzZXJpZiIgZm9udC1zaXplPSI1OCIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI0Y4RjFFNyIgbGV0dGVyLXNwYWNpbmc9Ii0xLjIiPjx0c3BhbiB4PSI0NCIgZHk9IjAuMCI+0J3QvtGH0Ywg0L/QtdGA0LXQtDwvdHNwYW4+PHRzcGFuIHg9IjQ0IiBkeT0iNjEuNSI+0Y3QutC30LDQvNC10L3QvtC8PC90c3Bhbj48L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9Ijc3NiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjEuOCIgZmlsbD0iI0Y0Qjg2MCI+NzYg0JzQmNCdIMK3IDcsNSAvIDEwPC90ZXh0Pgo8L3N2Zz4=",
+        coverAlt: "Обложка учебного фильма «Ночь перед экзаменом» — настольная лампа и записи"
+      },
+      {
+        id: 19,
+        title: "Хранители тишины",
+        minutes: 128,
+        rating: 8.2,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLRgdC+0YHQvdGLINC4INC70YPQvdCwINC90LDQtCDQu9C10YHQvtC8Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMUYzMjI5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzM1NTU0NSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZ2xvdyIgY3g9IjUwJSIgY3k9IjI4JSIgcj0iNzIlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRDlCMzZDIiBzdG9wLW9wYWNpdHk9Ii4zMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNEOUIzNkMiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ic2hhZGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMzU1NTQ1IiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMzQiIHN0b3AtY29sb3I9IiMzNTU1NDUiIHN0b3Atb3BhY2l0eT0iLjc4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzM1NTU0NSIgc3RvcC1vcGFjaXR5PSIuOTYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InRvcHNoYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFGMzIyOSIgc3RvcC1vcGFjaXR5PSIuNzIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMUYzMjI5IiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2dsb3cpIi8+CiAgCiAgICAgIDxjaXJjbGUgY3g9IjQwMiIgY3k9IjE1MiIgcj0iNTAiIGZpbGw9IiNEOUIzNkMiIG9wYWNpdHk9Ii44NSIvPgogICAgICA8cG9seWdvbiBwb2ludHM9IjQ0LDMxMCAtMTAsNTQwIDk4LDU0MCIgZmlsbD0iIzBFMUIxNSIgb3BhY2l0eT0iMC44NSIvPjxwb2x5Z29uIHBvaW50cz0iNDQsMzk2IC00LDU0MCA5Miw1NDAiIGZpbGw9IiMwRTFCMTUiIG9wYWNpdHk9IjAuODUiLz48cG9seWdvbiBwb2ludHM9IjEwNCwyNDAgNTAsNTQwIDE1OCw1NDAiIGZpbGw9IiMwRTFCMTUiIG9wYWNpdHk9IjAuOTUiLz48cG9seWdvbiBwb2ludHM9IjEwNCwzMjYgNTYsNTQwIDE1Miw1NDAiIGZpbGw9IiMwRTFCMTUiIG9wYWNpdHk9IjAuOTUiLz48cG9seWdvbiBwb2ludHM9IjE2OCwzNDAgMTE0LDU0MCAyMjIsNTQwIiBmaWxsPSIjMEUxQjE1IiBvcGFjaXR5PSIwLjgiLz48cG9seWdvbiBwb2ludHM9IjE2OCw0MjYgMTIwLDU0MCAyMTYsNTQwIiBmaWxsPSIjMEUxQjE1IiBvcGFjaXR5PSIwLjgiLz48cG9seWdvbiBwb2ludHM9IjM5OCwyODAgMzQ0LDU0MCA0NTIsNTQwIiBmaWxsPSIjMEUxQjE1IiBvcGFjaXR5PSIwLjkiLz48cG9seWdvbiBwb2ludHM9IjM5OCwzNjYgMzUwLDU0MCA0NDYsNTQwIiBmaWxsPSIjMEUxQjE1IiBvcGFjaXR5PSIwLjkiLz48cG9seWdvbiBwb2ludHM9IjQ2MiwyMTAgNDA4LDU0MCA1MTYsNTQwIiBmaWxsPSIjMEUxQjE1IiBvcGFjaXR5PSIwLjk1Ii8+PHBvbHlnb24gcG9pbnRzPSI0NjIsMjk2IDQxNCw1NDAgNTEwLDU0MCIgZmlsbD0iIzBFMUIxNSIgb3BhY2l0eT0iMC45NSIvPjxwb2x5Z29uIHBvaW50cz0iNTE0LDMzMCA0NjAsNTQwIDU2OCw1NDAiIGZpbGw9IiMwRTFCMTUiIG9wYWNpdHk9IjAuOCIvPjxwb2x5Z29uIHBvaW50cz0iNTE0LDQxNiA0NjYsNTQwIDU2Miw1NDAiIGZpbGw9IiMwRTFCMTUiIG9wYWNpdHk9IjAuOCIvPgogICAgICA8ZyBmaWxsPSIjRjJFRkU0IiBvcGFjaXR5PSIuMDgiPjxyZWN0IHg9IjAiIHk9IjQyMCIgd2lkdGg9IjU0MCIgaGVpZ2h0PSIzNCIvPjxyZWN0IHg9IjAiIHk9IjQ4NiIgd2lkdGg9IjU0MCIgaGVpZ2h0PSIyOCIvPjwvZz4KICAgICAgPGcgc3Ryb2tlPSIjRjJFRkU0IiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9Ii4yNSI+PHBhdGggZD0iTTcwIDU0NiBINDcwIi8+PC9nPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iMTMwIiBmaWxsPSJ1cmwoI3RvcHNoYWRlKSIvPgogIDxyZWN0IHk9IjU0OCIgd2lkdGg9IjU0MCIgaGVpZ2h0PSIyNjIiIGZpbGw9InVybCgjc2hhZGUpIi8+CiAgPHBhdHRlcm4gaWQ9ImRvdHMiIHdpZHRoPSI3IiBoZWlnaHQ9IjciIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiPjxjaXJjbGUgY3g9IjEiIGN5PSIxIiByPSIuNyIgZmlsbD0iIzAwMDAwMCIvPjwvcGF0dGVybj48cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjgxMCIgZmlsbD0idXJsKCNkb3RzKSIgb3BhY2l0eT0iLjAzNSIvPgogIDx0ZXh0IHg9IjQ0IiB5PSI2MiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjMuNCIgZmlsbD0iI0YyRUZFNCIgb3BhY2l0eT0iLjc4Ij7QmtCY0J3QntCg0JXQmdCi0JjQndCTPC90ZXh0PgogIDxyZWN0IHg9IjQ0IiB5PSI3NiIgd2lkdGg9IjU4IiBoZWlnaHQ9IjMiIGZpbGw9IiNEOUIzNkMiLz4KICA8dGV4dCB4PSI0NCIgeT0iNTc4LjUiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEuNSIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjIuMiIgZmlsbD0iI0YyRUZFNCIgb3BhY2l0eT0iLjciPtCj0KfQldCR0J3Qq9CZINCk0JjQm9Cs0JwgwrcgMjAyNjwvdGV4dD4KICA8dGV4dCB4PSI0NCIgeT0iNjUyLjUiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iNTgiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNGMkVGRTQiIGxldHRlci1zcGFjaW5nPSItMS4yIj48dHNwYW4geD0iNDQiIGR5PSIwLjAiPtCl0YDQsNC90LjRgtC10LvQuDwvdHNwYW4+PHRzcGFuIHg9IjQ0IiBkeT0iNjEuNSI+0YLQuNGI0LjQvdGLPC90c3Bhbj48L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9Ijc3NiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjEuOCIgZmlsbD0iI0Q5QjM2QyI+MTI4INCc0JjQnSDCtyA4LDIgLyAxMDwvdGV4dD4KPC9zdmc+",
+        coverAlt: "Обложка учебного фильма «Хранители тишины» — сосны и луна над лесом"
+      },
+      {
+        id: 20,
+        title: "Последний сеанс",
+        minutes: 149,
+        rating: 8.9,
+        cover: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiB2aWV3Qm94PSIwIDAgNTQwIDgxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLRjdC60YDQsNC9INC60LjQvdC+0LfQsNC70LAg0Lgg0YDRj9C00Ysg0LrRgNC10YHQtdC7Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM0IxNTE4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzZCMjYyQiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZ2xvdyIgY3g9IjUwJSIgY3k9IjI4JSIgcj0iNzIlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRjBDMzZCIiBzdG9wLW9wYWNpdHk9Ii4zMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGMEMzNkIiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ic2hhZGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNkIyNjJCIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMzQiIHN0b3AtY29sb3I9IiM2QjI2MkIiIHN0b3Atb3BhY2l0eT0iLjc4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzZCMjYyQiIgc3RvcC1vcGFjaXR5PSIuOTYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InRvcHNoYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzNCMTUxOCIgc3RvcC1vcGFjaXR5PSIuNzIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjM0IxNTE4IiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDxyZWN0IHdpZHRoPSI1NDAiIGhlaWdodD0iODEwIiBmaWxsPSJ1cmwoI2dsb3cpIi8+CiAgCiAgICAgIDxyZWN0IHg9Ijc2IiB5PSIxNTAiIHdpZHRoPSIzODgiIGhlaWdodD0iMjMwIiByeD0iOCIgZmlsbD0iIzZCMjYyQiIgb3BhY2l0eT0iLjc1Ii8+CiAgICAgIDxyZWN0IHg9Ijc2IiB5PSIxNTAiIHdpZHRoPSIzODgiIGhlaWdodD0iMjMwIiByeD0iOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjAwQTBDIiBzdHJva2Utd2lkdGg9IjgiLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSIyNzAsMzgwIDkyLDU0MCA0NDgsNTQwIiBmaWxsPSIjRjBDMzZCIiBvcGFjaXR5PSIuMTMiLz4KICAgICAgPGcgZmlsbD0iIzIwMEEwQyI+CiAgICAgICAgPHJlY3QgeD0iMjgiIHk9IjUwMCIgd2lkdGg9Ijg2IiBoZWlnaHQ9Ijc2IiByeD0iMTgiLz4KICAgICAgICA8cmVjdCB4PSIxMjYiIHk9IjQ4NiIgd2lkdGg9Ijg2IiBoZWlnaHQ9IjkwIiByeD0iMTgiLz4KICAgICAgICA8cmVjdCB4PSIyMjQiIHk9IjQ3OCIgd2lkdGg9IjkyIiBoZWlnaHQ9Ijk4IiByeD0iMTgiLz4KICAgICAgICA8cmVjdCB4PSIzMjgiIHk9IjQ4NiIgd2lkdGg9Ijg2IiBoZWlnaHQ9IjkwIiByeD0iMTgiLz4KICAgICAgICA8cmVjdCB4PSI0MjYiIHk9IjUwMCIgd2lkdGg9Ijg2IiBoZWlnaHQ9Ijc2IiByeD0iMTgiLz4KICAgICAgPC9nPgogICAgICA8cmVjdCB4PSIxMTIiIHk9IjE5MCIgd2lkdGg9IjMxNiIgaGVpZ2h0PSIxNTAiIHJ4PSI0IiBmaWxsPSIjRjBDMzZCIiBvcGFjaXR5PSIuMTIiLz4KICA8cmVjdCB3aWR0aD0iNTQwIiBoZWlnaHQ9IjEzMCIgZmlsbD0idXJsKCN0b3BzaGFkZSkiLz4KICA8cmVjdCB5PSI1NDgiIHdpZHRoPSI1NDAiIGhlaWdodD0iMjYyIiBmaWxsPSJ1cmwoI3NoYWRlKSIvPgogIDxwYXR0ZXJuIGlkPSJkb3RzIiB3aWR0aD0iNyIgaGVpZ2h0PSI3IiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48Y2lyY2xlIGN4PSIxIiBjeT0iMSIgcj0iLjciIGZpbGw9IiMwMDAwMDAiLz48L3BhdHRlcm4+PHJlY3Qgd2lkdGg9IjU0MCIgaGVpZ2h0PSI4MTAiIGZpbGw9InVybCgjZG90cykiIG9wYWNpdHk9Ii4wMzUiLz4KICA8dGV4dCB4PSI0NCIgeT0iNjIiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIzLjQiIGZpbGw9IiNGQkYyRTUiIG9wYWNpdHk9Ii43OCI+0JrQmNCd0J7QoNCV0JnQotCY0J3QkzwvdGV4dD4KICA8cmVjdCB4PSI0NCIgeT0iNzYiIHdpZHRoPSI1OCIgaGVpZ2h0PSIzIiBmaWxsPSIjRjBDMzZCIi8+CiAgPHRleHQgeD0iNDQiIHk9IjU3OC41IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExLjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIyLjIiIGZpbGw9IiNGQkYyRTUiIG9wYWNpdHk9Ii43Ij7Qo9Cn0JXQkdCd0KvQmSDQpNCY0JvQrNCcIMK3IDIwMjY8L3RleHQ+CiAgPHRleHQgeD0iNDQiIHk9IjY1Mi41IiBmb250LWZhbWlseT0iR2VvcmdpYSwgJ1RpbWVzIE5ldyBSb21hbicsIHNlcmlmIiBmb250LXNpemU9IjU4IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjRkJGMkU1IiBsZXR0ZXItc3BhY2luZz0iLTEuMiI+PHRzcGFuIHg9IjQ0IiBkeT0iMC4wIj7Qn9C+0YHQu9C10LTQvdC40Lk8L3RzcGFuPjx0c3BhbiB4PSI0NCIgZHk9IjYxLjUiPtGB0LXQsNC90YE8L3RzcGFuPjwvdGV4dD4KICA8dGV4dCB4PSI0NCIgeT0iNzc2IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMS44IiBmaWxsPSIjRjBDMzZCIj4xNDkg0JzQmNCdIMK3IDgsOSAvIDEwPC90ZXh0Pgo8L3N2Zz4=",
+        coverAlt: "Обложка учебного фильма «Последний сеанс» — экран кинозала и ряды кресел"
+      }
+    ];
+
+    /* ==========================================================
+       Настройки подбора
+       ========================================================== */
+
+    const TIME_OPTIONS = [
+      { id: "any",   main: "Любое",     sub: "без ограничений",   short: "любое время",      title: "Подборка на вечер",           min: 0,    max: Infinity },
+      { id: "short", main: "До 1,5 ч",  sub: "до 90 минут",        short: "до 1,5 ч",         title: "Фильмы до 1,5 часа",          min: 0,    max: 90 },
+      { id: "mid",   main: "1,5–2 ч",   sub: "91–120 минут",       short: "1,5–2 ч",          title: "Фильмы на 1,5–2 часа",        min: 91,   max: 120 },
+      { id: "long",  main: "2–2,5 ч",   sub: "121–150 минут",      short: "2–2,5 ч",          title: "Фильмы на 2–2,5 часа",        min: 121,  max: 150 },
+      { id: "epic",  main: "2,5 ч +",   sub: "от 151 минуты",      short: "больше 2,5 ч",     title: "Фильмы дольше 2,5 часа",      min: 151,  max: Infinity }
+    ];
+
+    const RATING_OPTIONS = [
+      { id: "any", label: "Любой", value: 0 },
+      { id: "7",   label: "7+",    value: 7 },
+      { id: "8",   label: "8+",    value: 8 },
+      { id: "9",   label: "9+",    value: 9 }
+    ];
+
+    const DEFAULT_STATE = { time: "any", rating: "any" };
+    const state = { ...DEFAULT_STATE };
+
+    const timeGrid = document.getElementById("time-options");
+    const ratingRow = document.getElementById("rating-options");
+    const grid = document.getElementById("grid");
+    const emptyBox = document.getElementById("empty");
+    const countEl = document.getElementById("count");
+    const countLabel = document.getElementById("count-label");
+    const filterBadge = document.getElementById("filter-badge");
+    const surpriseBtn = document.getElementById("surprise");
+    const resetBtn = document.getElementById("reset");
+    const showAllBtn = document.getElementById("show-all");
+    const emptyAllBtn = document.getElementById("empty-all");
+    const resultsSection = document.getElementById("results");
+
+    const modal = document.getElementById("modal");
+    const modalDialog = modal.querySelector(".modal-dialog");
+    const modalCover = document.getElementById("modal-cover");
+    const modalEyebrow = document.getElementById("modal-eyebrow");
+    const modalTitle = document.getElementById("modal-title");
+    const modalDuration = document.getElementById("modal-duration");
+    const modalRating = document.getElementById("modal-rating");
+    const modalFit = document.getElementById("modal-fit");
+
+    let currentList = [];
+    let lastFocused = null;
+
+    /* ==========================================================
+       Вспомогательные функции
+       ========================================================== */
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    function plural(number, one, few, many) {
+      const n10 = number % 10;
+      const n100 = number % 100;
+      if (n10 === 1 && n100 !== 11) return one;
+      if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return few;
+      return many;
+    }
+
+    function formatRating(value) {
+      return value.toFixed(1).replace(".", ",");
+    }
+
+    function formatDuration(minutes) {
+      return `${minutes} мин`;
+    }
+
+    function getTimeOption() {
+      return TIME_OPTIONS.find((option) => option.id === state.time) || TIME_OPTIONS[0];
+    }
+
+    function getRatingOption() {
+      return RATING_OPTIONS.find((option) => option.id === state.rating) || RATING_OPTIONS[0];
+    }
+
+    const clockIcon = `
+      <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>`;
+
+    const arrowIcon = `
+      <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>`;
+
+    /* ==========================================================
+       Отрисовка фильтров
+       ========================================================== */
+
+    function renderFilters() {
+      timeGrid.innerHTML = TIME_OPTIONS.map((option) => `
+        <button
+          class="time-btn"
+          type="button"
+          data-time="${option.id}"
+          aria-pressed="${option.id === state.time}"
+        >
+          <span class="time-main">${option.main}</span>
+          <span class="time-sub">${option.sub}</span>
+        </button>
+      `).join("");
+
+      ratingRow.innerHTML = RATING_OPTIONS.map((option) => `
+        <button
+          class="rating-btn"
+          type="button"
+          data-rating="${option.id}"
+          aria-pressed="${option.id === state.rating}"
+        >${option.label}</button>
+      `).join("");
+    }
+
+    /* ==========================================================
+       Один блок рейтинга для карточки и модального окна
+       ========================================================== */
+
+    function ratingBlock(movie) {
+      const width = movie.rating * 10;
+      return `
+        <div class="rating-top">
+          <span class="rating-label">Рейтинг</span>
+          <span class="rating-value">${formatRating(movie.rating)} <small>/ 10</small></span>
+        </div>
+        <div
+          class="rating-scale"
+          role="meter"
+          aria-valuemin="0"
+          aria-valuemax="10"
+          aria-valuenow="${movie.rating}"
+          aria-label="Рейтинг ${formatRating(movie.rating)} из 10"
+        >
+          <span class="rating-fill" style="width:${width}%"></span>
+        </div>
+      `;
+    }
+
+    /* ==========================================================
+       Карточка: обложка + один компактный информационный блок
+       ========================================================== */
+
+    function movieCard(movie, index) {
+      return `
+        <article class="movie" data-id="${movie.id}" style="--d:${Math.min(index, 5) * 30}ms">
+          <div class="movie-cover">
+            <img src="${movie.cover}" alt="${movie.coverAlt}" width="540" height="810">
+          </div>
+          <div class="movie-body">
+            <h3 class="movie-title">${movie.title}</h3>
+            <p class="movie-duration">${clockIcon} ${formatDuration(movie.minutes)}</p>
+            <div class="movie-rating">${ratingBlock(movie)}</div>
+            <button class="movie-action" type="button">Подробнее ${arrowIcon}</button>
+          </div>
+        </article>
+      `;
+    }
+
+    /* ==========================================================
+       Пересчёт и вывод
+       ========================================================== */
+
+    function update() {
+      const time = getTimeOption();
+      const rating = getRatingOption();
+
+      currentList = MOVIES
+        .filter((movie) => movie.minutes >= time.min && movie.minutes <= time.max && movie.rating >= rating.value)
+        .sort((a, b) => b.rating - a.rating || a.minutes - b.minutes);
+
+      timeGrid.querySelectorAll("[data-time]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.time === state.time));
+      });
+
+      ratingRow.querySelectorAll("[data-rating]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.rating === state.rating));
+      });
+
+      grid.innerHTML = currentList.map(movieCard).join("");
+      grid.hidden = currentList.length === 0;
+      emptyBox.hidden = currentList.length > 0;
+
+      countEl.textContent = currentList.length;
+      countLabel.textContent = plural(currentList.length, "фильм", "фильма", "фильмов");
+
+      const parts = [];
+      if (time.id !== "any") parts.push(time.short);
+      if (rating.value > 0) parts.push(rating.label);
+      filterBadge.textContent = parts.length ? parts.join(" · ") : "Все фильмы";
+
+      const resultsTitle = document.getElementById("results-title");
+      if (time.id === "any" && rating.value === 0) {
+        resultsTitle.textContent = "Подборка на вечер";
+      } else if (time.id === "any") {
+        resultsTitle.textContent = "Фильмы с рейтингом " + rating.label;
+      } else {
+        resultsTitle.textContent = time.title;
+      }
+
+      surpriseBtn.disabled = currentList.length === 0;
+    }
+
+    /* ==========================================================
+       Сброс и «Все фильмы»
+       ========================================================== */
+
+    function showAllMovies() {
+      state.time = "any";
+      state.rating = "any";
+      update();
+      resultsSection.scrollIntoView({
+        behavior: prefersReducedMotion.matches ? "auto" : "smooth",
+        block: "start"
+      });
+    }
+
+    function resetFilters() {
+      state.time = DEFAULT_STATE.time;
+      state.rating = DEFAULT_STATE.rating;
+      update();
+    }
+
+    /* ==========================================================
+       Модальное окно
+       ========================================================== */
+
+    function openModal(movieId, options = {}) {
+      const movie = MOVIES.find((item) => item.id === movieId);
+      if (!movie) return;
+
+      const time = getTimeOption();
+      const rating = getRatingOption();
+
+      lastFocused = document.activeElement;
+
+      modalCover.src = movie.cover;
+      modalCover.alt = movie.coverAlt;
+      modalEyebrow.textContent = options.random ? "🎲 Случайный выбор" : "Учебный фильм";
+      modalTitle.textContent = movie.title;
+      modalDuration.innerHTML = `${clockIcon} ${formatDuration(movie.minutes)}`;
+      modalRating.innerHTML = ratingBlock(movie);
+
+      const fitParts = [];
+      if (time.id !== "any") fitParts.push("укладывается в " + time.short);
+      if (rating.value > 0) fitParts.push("рейтинг " + rating.label);
+      modalFit.innerHTML = `<span aria-hidden="true">✓</span> ${
+        fitParts.length ? "Подходит: " + fitParts.join(" · ") : "Подходит под любой вечер"
+      }`;
+
+      modal.classList.add("is-open");
+      modal.removeAttribute("inert");
+      modal.setAttribute("aria-hidden", "false");
+      document.body.classList.add("modal-open");
+
+      requestAnimationFrame(() => {
+        const closeButton = modal.querySelector(".modal-close");
+        if (closeButton) closeButton.focus();
+      });
+    }
+
+    function closeModal() {
+      if (!modal.classList.contains("is-open")) return;
+
+      modal.classList.remove("is-open");
+      modal.setAttribute("aria-hidden", "true");
+      modal.setAttribute("inert", "");
+      document.body.classList.remove("modal-open");
+
+      if (lastFocused && typeof lastFocused.focus === "function") {
+        lastFocused.focus();
+      }
+    }
+
+    /* ==========================================================
+       События
+       ========================================================== */
+
+    timeGrid.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-time]");
+      if (!button) return;
+      state.time = button.dataset.time;
+      update();
+    });
+
+    ratingRow.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-rating]");
+      if (!button) return;
+      state.rating = button.dataset.rating;
+      update();
+    });
+
+    grid.addEventListener("click", (event) => {
+      const card = event.target.closest(".movie");
+      if (!card) return;
+      openModal(Number(card.dataset.id));
+    });
+
+    surpriseBtn.addEventListener("click", () => {
+      if (!currentList.length) return;
+      const movie = currentList[Math.floor(Math.random() * currentList.length)];
+      openModal(movie.id, { random: true });
+    });
+
+    resetBtn.addEventListener("click", resetFilters);
+    showAllBtn.addEventListener("click", showAllMovies);
+    emptyAllBtn.addEventListener("click", showAllMovies);
+
+    modal.addEventListener("click", (event) => {
+      if (event.target.closest("[data-close]") || event.target.classList.contains("modal-backdrop")) {
+        closeModal();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeModal();
+        return;
+      }
+
+      if (event.key === "Tab" && modal.classList.contains("is-open")) {
+        const focusable = modalDialog.querySelectorAll(
+          'button:not([disabled]), a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (!focusable.length) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
+
+    /* ==========================================================
+       Старт
+       ========================================================== */
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    renderFilters();
+    update();
+  </script>
+</body>
+</html>
